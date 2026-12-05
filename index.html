@@ -1,0 +1,4152 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Money Diary — รายรับรายจ่าย</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    /* Peach Diary — Cute Minimal & Cozy */
+    --header:#67343D;            /* Primary / Cocoa Brown */
+    --header-dark:#67343D;
+    --secondary:#F4D6CC;         /* Peach Pink */
+    --accent:#EFB9AC;            /* Soft Peach */
+    --page:#F4D6CC;
+    --surface:#FFF9F6;           /* Cream White */
+    --surface-soft:#F8E6E0;      /* Light Peach */
+    --line:#E8B9AE;              /* Border */
+    --line-soft:#F0DAD3;
+    --divider:#F0DAD3;
+    --ink:#67343D;               /* Heading / main text */
+    --ink-soft:#895859;          /* Body text */
+    --ink-faint:#B18C83;         /* Secondary text (placeholder, ไอคอนรอง) */
+    --income:#8FA58A;            /* Sage Green */
+    --income-bg:#E8EFE5;
+    --income-text:#4F6A4B;       /* โทนเดียวกันเข้มขึ้น ให้อ่านตัวเลขบนพื้นครีมได้ชัด */
+    --expense:#C77C79;           /* Rose Pink */
+    --expense-bg:#F8E1DE;
+    --expense-text:#9A4340;
+    --balance:#D6A85F;           /* Honey Gold */
+    --balance-text:#7A5718;
+    --gold:#D6A85F;
+    --gold-dark:#67343D;
+    --badge-bg:#F8E6E0;
+    --badge-ink:#67343D;
+    --shadow-blue:rgba(103,52,61,0.10);   /* ชื่อเดิม ใช้เป็นเงานุ่ม */
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background-color:var(--page);
+    background-image:
+      linear-gradient(rgba(122,82,35,0.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(122,82,35,0.10) 1px, transparent 1px),
+      radial-gradient(ellipse at 12% -6%, rgba(255,255,255,0.55), transparent 40%),
+      radial-gradient(ellipse at 100% 0%, rgba(122,82,35,0.10), transparent 38%);
+    background-size:22px 22px, 22px 22px, auto, auto;
+    font-family:'Sarabun',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:0 0 118px;
+    position:relative;
+  }
+  body::before, body::after{
+    content:"";
+    position:fixed; top:0; width:0; height:0; pointer-events:none; z-index:5;
+  }
+  body::before{
+    left:0; border-style:solid; border-width:58px 58px 0 0;
+    border-color:rgba(122,82,35,0.22) transparent transparent transparent;
+    filter:drop-shadow(2px 2px 3px rgba(122,82,35,0.18));
+  }
+  body::after{
+    right:0; border-style:solid; border-width:0 58px 58px 0;
+    border-color:transparent rgba(122,82,35,0.18) transparent transparent;
+    filter:drop-shadow(-2px 2px 3px rgba(122,82,35,0.15));
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:18px 14px; position:relative; z-index:1;}
+
+  .cover{ background:transparent; color:var(--ink); padding:22px 4px 6px; position:relative; }
+  .cover-top{display:flex; align-items:flex-start; gap:10px;}
+  .cover-text{flex:1; min-width:0; margin-left:12px;}
+  .eyebrow{ font-size:13px; letter-spacing:.04em; color:var(--ink-soft); margin-bottom:6px; font-weight:600; }
+  h1{
+    font-family:'Prompt','Sarabun',sans-serif;
+    font-weight:700; font-size:26px; margin:0 0 6px; color:var(--header-dark);
+    position:relative; display:inline-block; padding-bottom:10px; line-height:1.25;
+    transform:translateX(11px);
+  }
+  h1::after{
+    content:""; position:absolute; left:1px; bottom:0; width:64px; height:4px; border-radius:3px;
+    background:linear-gradient(90deg,var(--gold),var(--gold-dark));
+  }
+  .flourish{
+    flex-shrink:0; width:112px; margin-top:17px; margin-right:10px; text-align:right;
+    font-family:'Caveat',cursive; font-weight:700; font-size:16px;
+    color:#8A6A3F; line-height:1.22; transform:translateX(-33px) rotate(-4deg);
+  }
+  .flourish .heart{color:#B15C3F; font-size:15px;}
+  @media (min-width:420px){ .flourish{width:150px; font-size:19px;} }
+  @media (min-width:520px){ .flourish{width:190px; font-size:22px;} }
+
+  .month-nav{display:flex; align-items:center; gap:10px; margin:16px 0 18px;}
+  .nav-circle{
+    background:linear-gradient(165deg,#FEFAF0,var(--surface)); border:1px solid rgba(230,211,172,.7); color:var(--header-dark);
+    width:38px; height:38px; border-radius:50%; font-size:18px; cursor:pointer; flex-shrink:0;
+    box-shadow:0 1px 0 rgba(255,255,255,.8) inset, 0 4px 12px rgba(122,90,40,0.14);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .nav-circle:active{transform:scale(0.95);}
+  .nav-circle:disabled{opacity:.4; cursor:default;}
+  .month-pill{
+    flex:1; display:flex; align-items:center; gap:8px;
+    background:linear-gradient(165deg,#FEFAF0,var(--surface)); border:1px solid rgba(230,211,172,.7); border-radius:14px;
+    padding:8px 14px; box-shadow:0 1px 0 rgba(255,255,255,.8) inset, 0 4px 12px rgba(122,90,40,0.14);
+  }
+  .month-pill .cal-ic{font-size:15px; flex-shrink:0;}
+  .month-pill select{
+    flex:1; border:none; background:transparent; appearance:none;
+    font-family:'Sarabun',sans-serif; font-size:15px; font-weight:700; color:var(--ink);
+    padding:2px 4px;
+  }
+  .month-pill .chev{color:var(--ink-soft); font-size:13px; flex-shrink:0;}
+  .back-current{
+    display:inline-block; margin:-6px 0 12px; font-size:12px; font-weight:600; color:var(--header);
+    background:var(--surface); border:1.5px solid var(--gold); border-radius:8px; padding:5px 10px; cursor:pointer;
+  }
+
+  .section-label{
+    display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700;
+    color:var(--header-dark); margin:20px 0 10px 2px;
+  }
+
+  .balance-row{display:flex; gap:8px;}
+  .balance-card{
+    background:linear-gradient(165deg, #FEFAF0 0%, var(--surface) 55%, #F6ECD8 100%);
+    border:1px solid rgba(230,211,172,.7);
+    border-radius:16px; padding:10px 8px 11px; flex:1 1 0; min-width:0;
+    position:relative;
+    box-shadow:0 1px 0 rgba(255,255,255,.8) inset, 0 8px 18px rgba(122,90,40,0.12), 0 2px 4px rgba(122,90,40,0.06);
+  }
+  .balance-card .card-top{display:flex; align-items:center; gap:6px; margin-bottom:9px;}
+  .balance-card .icon-badge{
+    width:26px; height:26px; border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, #F5DFAE, #D6AE63 55%, #B4863E 100%);
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.65), inset 0 -2px 3px rgba(122,82,30,.35), 0 2px 4px rgba(122,90,40,.25);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .balance-card .icon-badge svg{width:60%; height:60%; display:block;}
+  .balance-card .label{font-size:11.5px; color:var(--ink); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .balance-card .num-row{display:flex; align-items:baseline; gap:4px; flex-wrap:wrap;}
+  .balance-card .num{font-family:'Prompt','Sarabun',sans-serif; font-size:18px; font-weight:700; color:var(--ink); line-height:1.15;}
+  .balance-card .unit{font-size:10.5px; color:var(--ink-soft);}
+  .balance-card .trend{ position:absolute; top:10px; right:9px; font-size:13px; font-weight:700; line-height:1; }
+  .balance-card.income .trend{color:var(--income);}
+  .balance-card.expense .trend{color:var(--expense);}
+  .balance-card.net .trend{color:var(--income);}
+  .all-time-block{ margin-top:20px; }
+  .balance-card.small{ padding:9px 8px 10px; }
+  .balance-card.small .icon-badge{width:22px; height:22px;}
+  .balance-card.small .label{ font-size:11px; }
+  .balance-card.small .num{ font-size:15px; }
+  .balance-card.small .trend{top:9px; right:8px; font-size:12px;}
+
+  .sheet{
+    background:linear-gradient(165deg, #FEFBF3 0%, var(--surface) 45%, #F7EDD9 100%);
+    border:1px solid rgba(230,211,172,.7);
+    border-radius:20px; margin-top:16px; padding:20px 18px;
+    box-shadow:0 1px 0 rgba(255,255,255,.85) inset, 0 12px 26px rgba(122,90,40,0.11), 0 2px 6px rgba(122,90,40,0.05);
+  }
+  .sheet h2{
+    font-family:'Prompt','Sarabun',sans-serif;
+    font-size:17px; margin:0 0 4px; display:flex; align-items:center; gap:10px; color:var(--header-dark);
+  }
+  .sheet h2 .h-ic{
+    width:34px; height:34px; border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, #F5DFAE, #D6AE63 55%, #B4863E 100%);
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.65), inset 0 -2px 3px rgba(122,82,30,.35), 0 2px 4px rgba(122,90,40,.25);
+    display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .sheet h2 .h-ic svg{width:52%; height:52%;}
+  .sheet h2 .h-ic.plain{background:var(--badge-bg); box-shadow:none;}
+  .sheet h2 .h-ic.sm-ic{font-size:13px;}
+  .sheet h2 .h-ic.plain svg{width:58%; height:58%;}
+  .sheet .sub{font-size:12.5px; color:var(--ink-soft); margin:0 0 14px; line-height:1.6;}
+  .list-header-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;}
+  .list-header-row h2{margin:0;}
+
+  .picker-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  .file-btn{
+    background:linear-gradient(135deg,var(--gold),var(--gold-dark)); color:#FFF8EC; border:none; border-radius:12px;
+    padding:13px 16px; font-size:14.5px; font-weight:700; cursor:pointer; width:100%;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 6px 16px rgba(124,90,52,0.28);
+  }
+  .file-btn:active{transform:scale(0.98);}
+  #fileInput{display:none;}
+  .thumb{ width:96px; height:96px; border-radius:10px; object-fit:cover; border:1px solid var(--line); cursor:pointer; background:var(--surface-soft); }
+  .ocr-status{font-size:12.5px; color:var(--ink-soft); margin-top:8px; min-height:16px;}
+  .ocr-note{
+    font-size:11.5px; color:var(--ink-soft); margin-top:12px; line-height:1.6;
+    background:var(--surface-soft); border:1px solid var(--line); border-radius:12px;
+    padding:12px 14px 12px 40px; position:relative;
+  }
+  .ocr-note::before{ content:"ⓘ"; position:absolute; left:12px; top:11px; font-size:15px; color:var(--gold-dark); }
+
+  #pendingList{display:none; margin-top:14px; border-top:1px solid var(--line); padding-top:12px;}
+  .pending-header{display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:10px;}
+  .mini-btn{
+    border:1.5px solid var(--gold); background:transparent; color:var(--header);
+    border-radius:9px; padding:7px 12px; font-size:12.5px; font-weight:700; cursor:pointer;
+  }
+  .mini-btn-sm{padding:4px 8px; font-size:10.5px; border-radius:7px;}
+  .pending-header .mini-btn{background:var(--gold); border-color:var(--gold-dark); color:#FFF8EC;}
+
+  .settings-compact{padding:12px 12px; border-radius:14px;}
+  .settings-compact .mini-btn{padding:6px 10px; font-size:11.5px;}
+  .settings-compact .h2-sm{font-size:14px; margin-bottom:8px;}
+  .settings-compact .field{margin-bottom:7px;}
+  .settings-compact .field label{font-size:11.5px; margin-bottom:2px; display:block;}
+  .settings-compact textarea{font-size:11.5px; padding:6px 9px; min-height:34px; resize:vertical; line-height:1.35;}
+  .tiny-badge{width:24px; height:24px;}
+  .tiny-badge.sm-ic{font-size:10px;}
+
+  .link-row{display:flex; gap:16px; flex-wrap:wrap; margin-top:2px;}
+  .link-btn{
+    background:none; border:none; padding:0; cursor:pointer;
+    font-family:'Sarabun',sans-serif; font-size:12px; font-weight:700;
+    color:var(--header); text-decoration:underline; text-underline-offset:2px;
+  }
+  .storage-info{font-size:11px; color:var(--ink-soft); margin-bottom:10px; line-height:1.5;}
+
+  .ocr-note-bottom{margin-top:18px; margin-bottom:6px;}
+  .pending-card{
+    display:flex; flex-direction:column; gap:10px;
+    background:var(--surface-soft); border:1px solid var(--line);
+    border-radius:14px; padding:12px; margin-bottom:12px;
+  }
+  .pending-top{display:flex; gap:12px; align-items:flex-start;}
+  .pending-card .thumb{width:104px; height:104px; flex-shrink:0;}
+  .thumb-wrap{display:flex; flex-direction:column; align-items:center; gap:4px; flex-shrink:0;}
+  .thumb-hint{font-size:10.5px; color:var(--ink-soft); text-align:center; width:104px;}
+  .pending-top-info{flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;}
+  .pending-fields{display:flex; flex-direction:column; gap:8px;}
+  .pending-fields .two-col{display:flex; gap:8px;}
+  .pending-fields .two-col > *{flex:1; min-width:0;}
+  .pending-fields input{
+    padding:8px 9px; border-radius:9px; border:1.5px solid var(--line);
+    background:#FFFFFF; font-family:'Sarabun',sans-serif; font-size:14px; color:var(--ink); width:100%;
+  }
+  .pending-fields input:focus{outline:2px solid #93B4F7; outline-offset:1px;}
+  .type-toggle.mini{display:flex; gap:6px; margin-bottom:0;}
+  .type-toggle.mini button{padding:6px; font-size:12.5px; border-radius:8px;}
+  .ocr-mini{font-size:11.5px; color:var(--ink-soft); line-height:1.4;}
+  .ocr-raw{font-size:11px; color:var(--ink-soft);}
+  .ocr-raw summary{cursor:pointer; color:var(--header); font-weight:700;}
+  .ocr-raw pre{
+    white-space:pre-wrap; word-break:break-word; background:var(--surface-soft); border:1px solid var(--line);
+    border-radius:8px; padding:6px 8px; margin-top:5px; max-height:120px; overflow-y:auto; font-family:monospace; font-size:10.5px;
+  }
+  .pending-actions{display:flex; gap:8px; border-top:1px solid var(--line); padding-top:10px;}
+  .pending-actions button{flex:1; padding:11px; border-radius:10px; font-size:14px; font-weight:700;}
+  .pending-actions .save{background:var(--gold); border-color:var(--gold-dark); color:#FFF8EC;}
+  .pending-actions .discard{background:transparent; border:1.5px solid var(--expense); color:var(--expense);}
+
+  .type-toggle{display:flex; gap:8px; margin-bottom:16px; background:var(--surface-soft); border-radius:12px; padding:5px;}
+  .type-toggle button{
+    flex:1; padding:11px; border-radius:9px; border:none;
+    background:transparent; font-family:'Sarabun',sans-serif; font-weight:700; font-size:14.5px;
+    cursor:pointer; color:var(--ink-soft); display:flex; align-items:center; justify-content:center; gap:7px;
+  }
+  .type-toggle button.active[data-type="income"]{background:var(--gold); color:#FFF8EC; box-shadow:0 3px 10px rgba(124,90,52,0.30);}
+  .type-toggle button.active[data-type="expense"]{background:var(--gold); color:#FFF8EC; box-shadow:0 3px 10px rgba(124,90,52,0.30);}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:13px; color:var(--ink); margin-bottom:6px; font-weight:700;}
+  .field input, .field select, .field textarea{
+    width:100%; padding:11px 12px; border-radius:11px; border:1.5px solid var(--line);
+    background:var(--surface-soft); font-family:'Sarabun',sans-serif; font-size:15px; color:var(--ink);
+  }
+  .field textarea{resize:vertical; min-height:44px;}
+  .field input:focus, .field select:focus, .field textarea:focus{outline:2px solid #D8BE8C; outline-offset:1px; border-color:var(--gold);}
+  .field input::placeholder{color:#B4A187;}
+  .two-col{display:flex; gap:10px;}
+  .two-col > *{flex:1;}
+
+  .save-bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:400;
+    background:var(--surface); border-top:1px solid var(--line);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    box-shadow:0 -8px 24px rgba(122,90,40,0.14);
+  }
+  .save-bar .wrap{padding:0; max-width:720px;}
+  .save-btn{
+    width:100%; padding:15px; border:none; border-radius:14px;
+    background:linear-gradient(135deg,var(--gold),var(--gold-dark)); color:#FFF8EC; font-weight:700; font-size:16px; cursor:pointer;
+    box-shadow:0 6px 18px rgba(124,90,52,0.32);
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .save-btn:active{transform:scale(0.99);}
+
+  .entry{ display:flex; align-items:center; gap:10px; padding:10px 8px; border-bottom:1px dashed var(--line); border-radius:8px; }
+  .entry:last-child{border-bottom:none;}
+  .entry .dot{width:9px;height:9px;border-radius:50%; flex-shrink:0;}
+  .entry.income .dot{background:var(--income);}
+  .entry.expense .dot{background:var(--expense);}
+  .entry .meta{flex:1; min-width:0;}
+  .entry .cat{font-weight:700; font-size:14.5px;}
+  .entry .date{font-size:11.5px; color:var(--ink-soft); margin-top:1px;}
+  .entry .amt{font-family:'Prompt','Sarabun',sans-serif; font-weight:700; font-size:15.5px; white-space:nowrap;}
+  .entry.income .amt{color:var(--income);}
+  .entry.expense .amt{color:var(--expense);}
+  .entry .del{ background:none; border:none; color:var(--ink-soft); font-size:17px; cursor:pointer; padding:4px 6px; }
+  .entry-actions{display:flex; flex-direction:column; gap:2px; flex-shrink:0;}
+  .entry-actions button{
+    background:none; border:none; font-size:11.5px; cursor:pointer; padding:3px 6px;
+    border-radius:6px; font-family:'Sarabun',sans-serif; white-space:nowrap;
+  }
+  .entry-actions .edit{color:var(--header-dark);}
+  .entry-actions .edit:hover{background:var(--surface-soft);}
+  .entry-actions .del{color:var(--expense); font-size:11.5px; padding:3px 6px;}
+  .entry-actions .del:hover{background:#FEE2E2;}
+  .empty{font-size:13px; color:var(--ink-soft); text-align:center; padding:14px 0;}
+  #entryList{max-height:340px; overflow-y:auto; -webkit-overflow-scrolling:touch;}
+
+  table.compare{width:100%; border-collapse:collapse; font-size:13px;}
+  table.compare th{
+    font-family:'Prompt','Sarabun',sans-serif; font-weight:600; text-align:right; font-size:12px;
+    color:var(--ink-soft); padding:6px 4px; border-bottom:2px solid var(--ink);
+  }
+  table.compare th:first-child{text-align:left;}
+  table.compare td{padding:8px 4px; text-align:right; vertical-align:middle;}
+  table.compare td:first-child{text-align:left; font-weight:600;}
+  table.compare tr:not(:last-child) td{border-bottom:1px dashed var(--line);}
+  .bar-cell{width:100%;}
+  .bar-track{height:6px; border-radius:4px; background:var(--page); overflow:hidden; margin-top:2px;}
+  .bar-fill{height:100%; border-radius:4px;}
+  #catSumList{max-height:260px; overflow-y:auto; padding-right:4px;}
+  #catSumList::-webkit-scrollbar{width:5px;}
+  #catSumList::-webkit-scrollbar-thumb{background:var(--gold); border-radius:4px;}
+  .net-pos{color:var(--income); font-weight:700;}
+  .net-neg{color:var(--expense); font-weight:700;}
+
+  footer.hint{ text-align:center; font-size:11.5px; color:var(--ink-soft); margin-top:18px; line-height:1.6; padding:0 20px; }
+
+  .lightbox-overlay{
+    display:none; position:fixed; inset:0; background:rgba(5,35,75,0.92); z-index:1000;
+    align-items:center; justify-content:center; padding:24px;
+  }
+  .lightbox-overlay.open{display:flex;}
+  .lightbox-overlay img{max-width:100%; max-height:100%; border-radius:12px; box-shadow:0 12px 44px rgba(0,0,0,0.55);}
+  .lightbox-overlay .close-btn{
+    position:absolute; top:18px; right:18px; background:rgba(255,255,255,0.15); border:none;
+    color:#fff; width:40px; height:40px; border-radius:50%; font-size:20px; cursor:pointer;
+  }
+
+  .sheet{ transition:transform .18s ease, box-shadow .18s ease; }
+  .sheet h2{letter-spacing:.01em;}
+  .file-btn,.save-btn{ transition:transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+  .file-btn:hover,.save-btn:hover{filter:brightness(1.04);}
+  .field input:focus,.field select:focus,
+  .pending-fields input:focus{ box-shadow:0 0 0 4px rgba(169,121,63,.14); }
+  .entry:hover{background:var(--surface-soft);}
+
+  .balance-card.income .num{color:var(--income);}
+  .balance-card.expense .num{color:var(--expense);}
+  .balance-card.net .num{color:var(--header-dark);}
+
+  .pending-card.needs-review{border-left:4px solid #F0B429; background:#FFFBF0;}
+  .warn-badges{display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;}
+  .warn-badge{display:inline-block; padding:2px 8px; border-radius:10px; background:#FEF3C7; color:#92400E; font-size:11px; font-weight:700; white-space:nowrap;}
+  .warn-badge.dup-badge{background:#FEE2E2; color:#991B1B;}
+  .ocr-hint{font-size:11px; color:#92400E; margin:2px 0 0; line-height:1.4;}
+  .alt-amts{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--ink-soft); margin-top:2px;}
+  .chip{padding:4px 10px; border:1px solid var(--line); border-radius:14px; background:#FFFFFF; cursor:pointer; font-size:12.5px; font-family:'Sarabun',sans-serif;}
+  .chip:hover{background:var(--surface-soft); border-color:var(--header);}
+  .recover-warn{margin-top:6px;padding:8px 10px;border-radius:10px;
+    background:#fff7e6;border:1px solid #f0c36d;font-size:13px}
+  .recover-title{color:#8a5a00;font-weight:600;margin-bottom:6px}
+  .recover-opts{display:flex;gap:8px;flex-wrap:wrap}
+  .copy-ocr{margin-top:8px;}
+  .chip-ghost{background:transparent;border-style:dashed;opacity:.85}
+  .recover-src{margin-top:6px;font-size:11px;color:#9a7b3f;
+    word-break:break-all;opacity:.85}
+  .chip-primary{background:#1b7f5a;color:#fff;border-color:#1b7f5a;font-weight:700}
+
+  .toast{
+    position:fixed; left:50%; bottom:92px; transform:translateX(-50%);
+    background:var(--header-dark); color:#FFF8EC; padding:10px 16px; border-radius:12px;
+    font-size:13px; z-index:1200; box-shadow:0 8px 22px rgba(0,0,0,.25);
+    opacity:0; pointer-events:none; transition:opacity .2s ease; max-width:88vw; text-align:center;
+  }
+  .toast.show{opacity:1;}
+
+  .diag-box{
+    font-size:11px; color:var(--ink-soft); line-height:1.6;
+    background:var(--surface-soft); border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; margin-top:10px; word-break:break-word;
+  }
+  .diag-box b{color:var(--header-dark);}
+  .diag-ok{color:var(--income); font-weight:700;}
+  .diag-bad{color:var(--expense); font-weight:700;}
+
+  /* ===== Theme Peach Diary — Cute Minimal & Cozy (v39) ===== */
+  body{
+    background-color:#F4D6CC;
+    background-image:
+      radial-gradient(ellipse 80% 30% at 10% -4%, rgba(255,249,246,.7), transparent 62%),
+      radial-gradient(ellipse 70% 26% at 100% 100%, rgba(239,185,172,.35), transparent 66%);
+    background-size:auto;
+    background-attachment:fixed;
+    color:var(--ink);
+  }
+  body::before, body::after{display:none;}
+  h1{ font-size:28px; letter-spacing:-.01em; color:var(--header); transform:none; }
+  h1::after{ left:0; width:84px; height:5px; background:var(--accent); }
+  .cover-text{margin-left:4px;}
+  .eyebrow{ color:var(--ink-soft); font-size:14px; }
+  .flourish{ color:var(--ink-soft); transform:translateX(-43px) rotate(-4deg); margin-right:0; margin-top:6px; width:104px; }
+  .flourish .heart{color:var(--expense);}
+
+  .nav-circle, .month-pill{
+    background:var(--surface); border:1px solid var(--line);
+    box-shadow:0 4px 12px var(--shadow-blue);
+    color:var(--header);
+  }
+  .month-pill{ border-radius:999px; padding:8px 16px; }
+  .month-pill::before{
+    content:""; width:22px; height:22px; flex-shrink:0;
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='2.5' y='4' width='19' height='17' rx='4' fill='%23EFB9AC'/><rect x='2.5' y='4' width='19' height='5' rx='2.5' fill='%2367343D'/><g fill='%23FFF9F6'><circle cx='8' cy='13' r='1.3'/><circle cx='12' cy='13' r='1.3'/><circle cx='16' cy='13' r='1.3'/><circle cx='8' cy='17' r='1.3'/><circle cx='12' cy='17' r='1.3'/></g></svg>") center/contain no-repeat;
+  }
+  .month-pill select{ font-weight:700; color:var(--header); }
+  .month-pill .chev{ color:var(--ink-faint); }
+  .back-current{ color:var(--header); background:var(--surface); border-color:var(--accent); }
+  .section-label{ color:var(--header); font-size:16px; }
+
+  /* การ์ดสรุป */
+  .balance-card{
+    border:1px solid var(--surface); border-radius:20px; overflow:hidden; padding-bottom:20px;
+    box-shadow:0 6px 16px var(--shadow-blue);
+  }
+  .balance-card::after{
+    content:""; position:absolute; left:-10%; right:-10%; bottom:-16px; height:30px; border-radius:50%;
+    opacity:.5; pointer-events:none;
+  }
+  .balance-card.income{ background:linear-gradient(165deg,#FBFCFA,#E8EFE5); }
+  .balance-card.income::after{ background:var(--income); }
+  .balance-card.expense{ background:linear-gradient(165deg,#FFFAF9,#F8E1DE); }
+  .balance-card.expense::after{ background:var(--expense); }
+  .balance-card.net{ background:linear-gradient(165deg,#FFFCF5,#F8E8C8); }
+  .balance-card.net::after{ background:var(--balance); }
+  .balance-card .label{ color:var(--header); font-size:12.5px; }
+  .balance-card .unit{ color:var(--ink-soft); }
+  .balance-card .num{ font-size:19px; }
+  .balance-card.small .num{ font-size:16px; }
+  .balance-card.income .num{ color:var(--income-text); }
+  .balance-card.expense .num{ color:var(--expense-text); }
+  .balance-card.net .num{ color:var(--balance-text); }
+  .balance-card .trend{display:none;}
+  .balance-card .card-top::before{
+    content:""; width:20px; height:20px; border-radius:50%; flex-shrink:0;
+    background:var(--income) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M7 17L17 7M9 7h8v8'/></svg>") center/70% no-repeat;
+  }
+  .balance-card.expense .card-top::before{
+    background:var(--expense) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M12 5v14M6 13l6 6 6-6'/></svg>") center/70% no-repeat;
+  }
+  .balance-card.net .card-top::before{
+    background:var(--balance) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><rect x='3.5' y='6.5' width='17' height='12' rx='3'/><path d='M16 12.5h4.5'/></svg>") center/70% no-repeat;
+  }
+  .balance-card.small .card-top::before{ width:18px; height:18px; }
+
+  /* การ์ดหลัก / modal */
+  .sheet{
+    background:var(--surface); border:1px solid var(--line-soft);
+    border-radius:28px;
+    box-shadow:0 8px 22px var(--shadow-blue);
+  }
+  .sheet .sheet{ background:none; border:none; box-shadow:none; padding:0; margin:0; border-radius:0; }
+  .sheet h2{ color:var(--header); font-size:18px; }
+  .sheet h2 .h-ic{
+    background:var(--secondary);
+    box-shadow:none;
+  }
+  .sheet h2 .h-ic.plain{background:var(--badge-bg);}
+
+  /* ปุ่ม */
+  .file-btn, .save-btn{
+    background:var(--header); color:#fff; border-radius:999px;
+    box-shadow:0 6px 14px rgba(103,52,61,.22);
+  }
+  .save-btn{ padding:16px; font-size:17px; }
+  .save-bar{
+    background:var(--surface); border-top:1px solid var(--line-soft);
+    box-shadow:0 -6px 18px var(--shadow-blue);
+  }
+  .mini-btn{ border:1.5px solid var(--accent); color:var(--header); background:var(--accent); border-radius:999px; }
+  .pending-header .mini-btn, .pending-actions .save{ background:var(--header); border-color:var(--header); color:#fff; }
+  .pending-actions .discard{ border-color:var(--expense); color:var(--expense-text); }
+  .pending-actions button{ border-radius:999px; }
+
+  .type-toggle{ background:var(--badge-bg); border-radius:999px; }
+  .type-toggle button{ border-radius:999px; color:var(--ink-soft); }
+  .type-toggle button.active[data-type="income"]{ background:var(--income); color:var(--header); box-shadow:0 3px 10px rgba(143,165,138,.40); }
+  .type-toggle button.active[data-type="expense"]{ background:var(--expense); color:#fff; box-shadow:0 3px 10px rgba(199,124,121,.40); }
+
+  /* ฟอร์ม */
+  .field label{ color:var(--header); }
+  .field input, .field select, .field textarea, .pending-fields input{
+    background:#fff; border-color:var(--line); border-radius:14px; color:var(--ink);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{ outline:2px solid var(--accent); border-color:var(--header); box-shadow:0 0 0 4px rgba(239,185,172,.35); }
+  .pending-fields input:focus{ outline:2px solid var(--accent); box-shadow:0 0 0 4px rgba(239,185,172,.35); }
+  .field input::placeholder{ color:var(--ink-faint); }
+
+  /* รายการ */
+  .pending-card{ background:var(--surface-soft); border-color:var(--line); border-radius:18px; }
+  .pending-card.needs-review{ background:#FFF6E6; border-left:4px solid var(--balance); }
+  .ocr-note{ background:var(--surface-soft); }
+  .ocr-note::before{ color:var(--header); }
+  .entry{ border-bottom:1px dashed var(--divider); }
+  .entry:hover{ background:var(--surface-soft); }
+  .entry .cat{ color:var(--header); }
+  .entry.income .amt{ color:var(--income-text); }
+  .entry.expense .amt{ color:var(--expense-text); }
+  .entry-actions .edit{ color:var(--header); }
+  .entry-actions .edit:hover{ background:var(--secondary); }
+  .entry-actions .del{ color:var(--expense-text); }
+  .entry-actions .del:hover{ background:var(--income-bg); background:#F8E1DE; }
+  .empty{ color:var(--ink-soft); }
+  .bar-track{ background:var(--divider); }
+  .net-pos{ color:var(--income-text); }
+  .net-neg{ color:var(--expense-text); }
+  table.compare th{ border-bottom:2px solid var(--header); color:var(--ink-soft); }
+  table.compare tr:not(:last-child) td{ border-bottom:1px dashed var(--divider); }
+  .chip{ border-color:var(--line); background:#fff; color:var(--ink); }
+  .chip:hover{ background:var(--secondary); border-color:var(--header); }
+  .chip-primary{ background:var(--income-text); border-color:var(--income-text); color:#fff; }
+  #catSumList::-webkit-scrollbar-thumb{ background:var(--accent); }
+  .link-btn, .ocr-raw summary{ color:var(--header); }
+  .thumb{ border-color:var(--line); }
+
+  /* ป้ายเตือน / แจ้งเตือน */
+  .warn-badge{ background:#F8E8C8; color:var(--balance-text); }
+  .warn-badge.dup-badge{ background:#F8E1DE; color:var(--expense-text); }
+  .ocr-hint{ color:var(--balance-text); }
+  .recover-warn{ background:#FFF6E6; border-color:var(--balance); }
+  .recover-title{ color:var(--balance-text); }
+  .recover-src{ color:var(--ink-soft); }
+  .diag-box{ background:var(--surface-soft); border-color:var(--line); color:var(--ink-soft); }
+  .diag-box b{ color:var(--header); }
+  .diag-ok{ color:var(--income-text); }
+  .diag-bad{ color:var(--expense-text); }
+  .toast{ background:var(--header); color:#fff; }
+  .lightbox-overlay{ background:rgba(60,28,34,0.92); }
+  footer.hint{ color:var(--ink-soft); }
+
+  /* ===== [v39] แท็บหมวด + แถบเมนูล่าง ===== */
+  body[data-tab="home"]     [data-panel]:not([data-panel~="home"]),
+  body[data-tab="add"]      [data-panel]:not([data-panel~="add"]),
+  body[data-tab="list"]     [data-panel]:not([data-panel~="list"]),
+  body[data-tab="stats"]    [data-panel]:not([data-panel~="stats"]),
+  body[data-tab="settings"] [data-panel]:not([data-panel~="settings"]){ display:none; }
+  body:not([data-tab="add"]) .save-bar{ display:none; }
+  body{ padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
+  body[data-tab="add"]{ padding-bottom:calc(172px + env(safe-area-inset-bottom)); }
+  .save-bar{ bottom:calc(66px + env(safe-area-inset-bottom)); padding-bottom:10px; z-index:390; }
+  .toast{ bottom:calc(150px + env(safe-area-inset-bottom)); }
+  #entryList{ max-height:calc(100vh - 360px); min-height:200px; }
+  .tabbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:420;
+    display:flex; justify-content:center; gap:2px;
+    background:var(--surface); border-top:1px solid var(--line-soft);
+    box-shadow:0 -6px 18px var(--shadow-blue);
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tabbar button{
+    flex:1 1 0; max-width:130px; position:relative;
+    display:flex; flex-direction:column; align-items:center; gap:1px;
+    border:none; background:transparent; border-radius:16px; padding:6px 2px 5px;
+    font-family:'Sarabun',sans-serif; color:var(--ink-soft); cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tabbar .ti{ font-size:20px; line-height:1.15; filter:grayscale(.35); opacity:.8; }
+  .tabbar .tl{ font-size:11.5px; font-weight:600; }
+  .tabbar button.active{ background:var(--secondary); color:var(--header); }
+  .tabbar button.active .ti{ filter:none; opacity:1; }
+  .tabbar button.active .tl{ font-weight:700; }
+  .tabbar button:active{ transform:scale(.96); }
+  .tabbar .tbadge{
+    position:absolute; top:2px; right:calc(50% - 22px); min-width:17px; height:17px; padding:0 4px;
+    border-radius:9px; background:var(--expense-text); color:#fff; font-size:10.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .tabbar .tbadge[hidden]{ display:none; }
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#F4D6CC">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Money Diary">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+
+<div class="cover wrap">
+  <div class="cover-top">
+    <div class="cover-text">
+      <div class="eyebrow" id="monthEyebrow">Money Diary · เดือนนี้</div>
+      <h1 id="monthTitle">รายรับ–รายจ่าย</h1>
+    </div>
+    <div class="flourish">✦ Save money<br>and money<br>will save you <span class="heart">♥</span></div>
+  </div>
+
+  <div class="month-nav" data-panel="home list stats">
+    <button type="button" class="nav-circle" id="prevMonthBtn" aria-label="เดือนก่อนหน้า">‹</button>
+    <div class="month-pill">
+      <select id="monthSelect"></select>
+      <span class="chev">⌄</span>
+    </div>
+    <button type="button" class="nav-circle" id="nextMonthBtn" aria-label="เดือนถัดไป">›</button>
+  </div>
+
+  <div class="balance-row" data-panel="home">
+    <div class="balance-card income">
+      <div class="card-top"><div class="label">รายรับ</div></div>
+      <div class="num-row"><div class="num" id="monthIncome">0</div><div class="unit">บาท</div></div>
+      <div class="trend">↗</div>
+    </div>
+    <div class="balance-card expense">
+      <div class="card-top"><div class="label">รายจ่าย</div></div>
+      <div class="num-row"><div class="num" id="monthExpense">0</div><div class="unit">บาท</div></div>
+      <div class="trend">↘</div>
+    </div>
+    <div class="balance-card net">
+      <div class="card-top"><div class="label">คงเหลือ</div></div>
+      <div class="num-row"><div class="num" id="monthNet">0</div><div class="unit">บาท</div></div>
+      <div class="trend">↗</div>
+    </div>
+  </div>
+
+  <div class="all-time-block" data-panel="home">
+    <div class="section-label">📊 สะสมทั้งหมด</div>
+    <div class="balance-row">
+      <div class="balance-card income small">
+        <div class="card-top"><div class="label">รายรับ</div></div>
+        <div class="num-row"><div class="num" id="allTimeIncome">0</div><div class="unit">บาท</div></div>
+        <div class="trend">↗</div>
+      </div>
+      <div class="balance-card expense small">
+        <div class="card-top"><div class="label">รายจ่าย</div></div>
+        <div class="num-row"><div class="num" id="allTimeExpense">0</div><div class="unit">บาท</div></div>
+        <div class="trend">↘</div>
+      </div>
+      <div class="balance-card net small">
+        <div class="card-top"><div class="label">คงเหลือ</div></div>
+        <div class="num-row"><div class="num" id="allTimeNet">0</div><div class="unit">บาท</div></div>
+        <div class="trend">↗</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="sheet" data-panel="add">
+    <h2><span class="h-ic">📷</span> เพิ่มจากรูปสลิป</h2>
+    <p class="sub">เชื่อมโยงและสรุปจากแกลลอรี่ ระบบจะลองอ่าน "ยอดรวม/จำนวนเงิน" และ "วันที่บนสลิป" ให้อัตโนมัติ</p>
+    <div class="picker-row">
+      <label class="file-btn" for="fileInput">🖼️ เลือกรูปจากแกลลอรี่ (เลือกได้หลายรูป)</label>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+    <div class="ocr-status" id="ocrStatus"></div>
+    <div id="pendingList"></div>
+  </div>
+
+  <div class="sheet" data-panel="add">
+    <h2><span class="h-ic">✍️</span> บันทึกรายการ</h2>
+    <div class="type-toggle">
+      <button data-type="income" class="active" type="button">รายรับ</button>
+      <button data-type="expense" type="button">รายจ่าย</button>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label>วันที่</label>
+        <input type="date" id="fDate">
+      </div>
+      <div class="field">
+        <label>เวลา (ถ้ามี)</label>
+        <input type="time" id="fTime">
+      </div>
+    </div>
+    <div class="field">
+      <label>จำนวนเงิน (บาท)</label>
+      <input type="number" id="fAmount" placeholder="0.00" step="0.01" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label>หมวดหมู่</label>
+      <input list="catList" id="fCategory" placeholder="เช่น อาหาร, เงินเดือน">
+      <datalist id="catList"></datalist>
+    </div>
+    <div class="field">
+      <label>โน้ต (ถ้ามี)</label>
+      <input type="text" id="fNote" placeholder="รายละเอียดเพิ่มเติม">
+    </div>
+  </div>
+
+  <div class="sheet" data-panel="list">
+    <div class="list-header-row">
+      <h2 id="entryListTitle"><span class="h-ic">📒</span> รายการล่าสุด</h2>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto;">
+        <button type="button" class="mini-btn mini-btn-sm" id="importExcelBtn">นำเข้า Excel</button>
+        <button type="button" class="mini-btn mini-btn-sm" id="exportXlsxBtn">ส่งออก Excel</button>
+      </div>
+      <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none;">
+    </div>
+    <button type="button" class="back-current" id="backToCurrentBtn" style="display:none;">‹ กลับไปเดือนนี้</button>
+    <div id="entryList"></div>
+  </div>
+
+  <div class="sheet" data-panel="stats">
+    <h2><span class="h-ic">📊</span> เปรียบเทียบรายเดือน</h2>
+    <p class="sub">สรุปรายรับ–รายจ่ายของแต่ละเดือน เรียงจากล่าสุด</p>
+    <table class="compare">
+      <thead>
+        <tr><th>เดือน</th><th>รายรับ</th><th>รายจ่าย</th><th>คงเหลือ</th></tr>
+      </thead>
+      <tbody id="compareBody"></tbody>
+    </table>
+  </div>
+
+  <div class="sheet" data-panel="stats">
+    <h2><span class="h-ic">🎯</span> งบประมาณรายจ่าย <span id="budgetMonthLabel" class="sub"></span></h2>
+    <div class="two-col">
+      <div class="field">
+        <label>เพดานรายจ่ายเดือนนี้ (บาท)</label>
+        <input type="number" id="budgetInput" placeholder="ไม่ตั้ง" step="0.01" inputmode="decimal">
+      </div>
+    </div>
+    <button type="button" class="mini-btn" id="setBudgetBtn">บันทึกงบ</button>
+    <div id="budgetView" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="sheet" data-panel="stats">
+    <h2><span class="h-ic">🥧</span> สรุปตามหมวดหมู่ <span id="catSumMonthLabel" class="sub"></span></h2>
+    <div id="catSumView"></div>
+  </div>
+
+  <div class="sheet settings-compact" data-panel="settings">
+    <h2 class="h2-sm"><span class="h-ic sm-ic tiny-badge">⚙️</span> ตั้งค่า</h2>
+    <div class="field">
+      <label>หมวดหมู่รายรับ (คั่นด้วยคอมม่า)</label>
+      <textarea id="incomeCatEdit" rows="1"></textarea>
+    </div>
+    <div class="field">
+      <label>หมวดหมู่รายจ่าย (คั่นด้วยคอมม่า)</label>
+      <textarea id="expenseCatEdit" rows="1"></textarea>
+    </div>
+    <button type="button" class="mini-btn" id="saveCatsBtn">บันทึกหมวดหมู่</button>
+    <hr style="border:0; border-top:1px solid var(--line); margin:14px 0;">
+    <div class="field">
+      <label>Cloud OCR (ไม่บังคับ) — URL ของ proxy ของคุณเอง</label>
+      <input type="url" id="cloudEndpointInput" placeholder="https://your-worker.workers.dev/">
+    </div>
+    <button type="button" class="mini-btn" id="saveCloudBtn">บันทึก Cloud OCR</button>
+    <div class="storage-info" style="margin-top:6px;">เมื่อเปิดใช้ รูปสลิปจะออกจากเครื่องเฉพาะตอนกดปุ่ม "ส่งอ่านด้วย cloud OCR" และต้องยืนยันทุกครั้ง · ห้ามใส่ API key ในหน้านี้ ให้เก็บไว้ที่ proxy · เว้นว่างเพื่อปิด</div>
+    <hr style="border:0; border-top:1px solid var(--line); margin:14px 0;">
+    <div id="storageInfo" class="storage-info"></div>
+    <div class="link-row">
+      <button type="button" class="link-btn" id="backupBtn">สำรองข้อมูล (JSON)</button>
+      <button type="button" class="link-btn" id="restoreBtn">กู้คืนจากไฟล์ JSON</button>
+      <button type="button" class="link-btn" id="diagBtn">ตรวจสอบระบบแชร์รูป</button>
+    </div>
+    <div id="diagView"></div>
+    <input type="file" id="restoreInput" accept=".json,application/json" style="display:none;">
+    <button type="button" class="mini-btn" id="clearAllBtn" style="margin-top:12px; border-color:var(--expense); color:var(--expense);">ลบข้อมูลทั้งหมด</button>
+  </div>
+
+</div>
+
+<div class="wrap" data-panel="settings">
+  <div class="ocr-note ocr-note-bottom">เบราว์เซอร์เปิดแอปแกลลอรี่ให้เลือกรูปเองไม่ได้โดยอัตโนมัติ (ข้อจำกัดด้านความเป็นส่วนตัวของมือถือ) ต้องกดปุ่มเพื่อเลือกรูปทุกครั้ง จากนั้นระบบจะเดา "ยอดเงิน" และ "วันที่บนสลิป" ให้อัตโนมัติ — กรุณาตรวจสอบก่อนกด "บันทึก" เสมอ</div>
+</div>
+
+<footer class="hint" data-panel="home settings">ข้อมูลถูกบันทึกไว้ในเครื่องของคุณ (ส่วนตัว ไม่แชร์ให้ใครเห็น)</footer>
+
+<div class="save-bar">
+  <div class="wrap" style="display:flex; gap:8px;">
+    <button type="button" class="mini-btn" id="cancelEditBtn" style="display:none; flex-shrink:0;">ยกเลิกแก้ไข</button>
+    <button class="save-btn" id="saveBtn" style="flex:1;">💾 บันทึก</button>
+  </div>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="เมนูหลัก">
+  <button type="button" data-go="home" class="active"><span class="ti">🏠</span><span class="tl">หน้าหลัก</span></button>
+  <button type="button" data-go="add"><span class="ti">➕</span><span class="tl">เพิ่ม</span><span class="tbadge" id="addBadge" hidden></span></button>
+  <button type="button" data-go="list"><span class="ti">📒</span><span class="tl">รายการ</span></button>
+  <button type="button" data-go="stats"><span class="ti">📊</span><span class="tl">สรุป</span></button>
+  <button type="button" data-go="settings"><span class="ti">⚙️</span><span class="tl">ตั้งค่า</span></button>
+</nav>
+<script>
+/* [v39] แท็บหมวด: แสดงทีละหมวด ไม่ต้องเลื่อนยาว */
+(function(){
+  const TABS = ['home','add','list','stats','settings'];
+  function goTab(t, opts){
+    if(TABS.indexOf(t) < 0) t = 'home';
+    document.body.setAttribute('data-tab', t);
+    document.querySelectorAll('#tabbar button').forEach(b => {
+      const on = b.dataset.go === t;
+      b.classList.toggle('active', on);
+      if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+    });
+    if(!opts || !opts.keepScroll) window.scrollTo({top:0});
+  }
+  window.goTab = goTab;
+  document.getElementById('tabbar').addEventListener('click', e => {
+    const b = e.target.closest('button[data-go]'); if(b) goTab(b.dataset.go);
+  });
+  function updateBadge(){
+    const el = document.getElementById('addBadge');
+    let n = 0; try{ n = pendingItems.length; }catch(e){}
+    el.textContent = n > 9 ? '9+' : String(n);
+    el.hidden = !n;
+  }
+  window.addEventListener('load', () => {
+    const orig = window.renderPending;
+    if(typeof orig === 'function'){
+      window.renderPending = function(){ const r = orig.apply(this, arguments); updateBadge(); return r; };
+    }
+    updateBadge();
+  });
+  const q = new URLSearchParams(location.search);
+  goTab((q.get('action') === 'scan' || q.has('shared') || window.__openedViaShare) ? 'add' : 'home');
+})();
+</script>
+
+<div class="lightbox-overlay" id="lightboxOverlay">
+  <button type="button" class="close-btn" id="lightboxClose">✕</button>
+  <img id="lightboxImg" src="" alt="รูปสลิปขนาดใหญ่">
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============================================================
+     ชั้นเก็บข้อมูล: IndexedDB
+     entries / pending = metadata, images = Blob, kv = ค่าตั้งค่า
+     ============================================================ -->
+<script>
+const DB = (() => {
+  const DB_NAME = 'sabuchi';
+  const DB_VER  = 1;
+  let _db = null;
+
+  const LS_KEYS = {
+    entries:     'sabuchi_entries',
+    pending:     'sabuchi_pending',
+    incomeCats:  'sabuchi_income_cats',
+    expenseCats: 'sabuchi_expense_cats',
+    budgets:     'sabuchi_budgets',
+  };
+
+  function open(){
+    if (_db) return Promise.resolve(_db);
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('entries')) db.createObjectStore('entries', { keyPath:'id' });
+        if (!db.objectStoreNames.contains('pending')) db.createObjectStore('pending', { keyPath:'id' });
+        if (!db.objectStoreNames.contains('images'))  db.createObjectStore('images');
+        if (!db.objectStoreNames.contains('kv'))      db.createObjectStore('kv');
+      };
+      req.onsuccess = () => { _db = req.result; resolve(_db); };
+      req.onerror   = () => reject(req.error);
+      req.onblocked = () => reject(new Error('IndexedDB ถูกบล็อก'));
+    });
+  }
+
+  const reqP = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+
+  function tx(stores, mode, fn){
+    return open().then(db => new Promise((resolve, reject) => {
+      const t = db.transaction(stores, mode);
+      let result;
+      t.oncomplete = () => resolve(result);
+      t.onerror    = () => reject(t.error);
+      t.onabort    = () => reject(t.error);
+      result = fn(t);
+    }));
+  }
+
+  const getAll = (store) => tx([store], 'readonly', t => reqP(t.objectStore(store).getAll())).then(p => p);
+
+  function replaceAll(store, list){
+    return tx([store], 'readwrite', t => {
+      const s = t.objectStore(store);
+      s.clear();
+      (list || []).forEach(item => s.put(item));
+    });
+  }
+
+  const putImage    = (id, blob) => tx(['images'], 'readwrite', t => t.objectStore('images').put(blob, id));
+  const getImage    = (id)       => tx(['images'], 'readonly',  t => reqP(t.objectStore('images').get(id)));
+  const deleteImage = (id)       => tx(['images'], 'readwrite', t => t.objectStore('images').delete(id));
+  const clearImages = ()         => tx(['images'], 'readwrite', t => t.objectStore('images').clear());
+
+  const kvGet = (k, fb=null) => tx(['kv'], 'readonly',  t => reqP(t.objectStore('kv').get(k))).then(v => v === undefined ? fb : v);
+  const kvSet = (k, v)       => tx(['kv'], 'readwrite', t => t.objectStore('kv').put(v, k));
+
+  function dataUrlToBlob(dataUrl){
+    try{
+      const [head, b64] = String(dataUrl).split(',');
+      const mime = (head.match(/:(.*?);/) || [,'image/jpeg'])[1];
+      const bin  = atob(b64);
+      const buf  = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      return new Blob([buf], { type: mime });
+    }catch(e){ return null; }
+  }
+  const blobToDataUrl = (blob) => new Promise(res => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = () => res('');
+    fr.readAsDataURL(blob);
+  });
+  const newImageId = () => 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+
+  async function migrate(){
+    if (await kvGet('__migrated_v1')) return { migrated:false };
+
+    const readLS = (k, fb) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; }catch(e){ return fb; } };
+    const oldEntries = readLS(LS_KEYS.entries, []);
+    const oldPending = readLS(LS_KEYS.pending, []);
+    const oldInc     = readLS(LS_KEYS.incomeCats, null);
+    const oldExp     = readLS(LS_KEYS.expenseCats, null);
+    const oldBudgets = readLS(LS_KEYS.budgets, null);
+
+    const stats = { entries:0, pending:0, images:0 };
+
+    if (Array.isArray(oldEntries) && oldEntries.length){
+      const clean = oldEntries.map((e,i) => ({ ...e, id: e.id != null ? e.id : Date.now()+i }));
+      await replaceAll('entries', clean);
+      stats.entries = clean.length;
+    }
+
+    if (Array.isArray(oldPending) && oldPending.length){
+      const out = [];
+      for (let i = 0; i < oldPending.length; i++){
+        const p = { ...oldPending[i] };
+        p.id = p.id != null ? p.id : Date.now()+i;
+        if (typeof p.url === 'string' && p.url.startsWith('data:')){
+          const blob = dataUrlToBlob(p.url);
+          if (blob){ const iid = newImageId(); await putImage(iid, blob); p.imageId = iid; stats.images++; }
+        }
+        delete p.url;
+        out.push(p);
+      }
+      await replaceAll('pending', out);
+      stats.pending = out.length;
+    }
+
+    if (oldInc)     await kvSet('income_cats',  oldInc);
+    if (oldExp)     await kvSet('expense_cats', oldExp);
+    if (oldBudgets) await kvSet('budgets',      oldBudgets);
+
+    await kvSet('__migrated_v1', { at: Date.now(), stats });
+    return { migrated:true, stats };
+  }
+
+  function purgeLegacy(){ Object.values(LS_KEYS).forEach(k => localStorage.removeItem(k)); }
+
+  async function requestPersist(){
+    try{
+      if (!navigator.storage || !navigator.storage.persist) return false;
+      if (navigator.storage.persisted && await navigator.storage.persisted()) return true;
+      return await navigator.storage.persist();
+    }catch(e){ return false; }
+  }
+  async function estimate(){
+    try{ return navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; }
+    catch(e){ return null; }
+  }
+
+  return {
+    open, migrate, purgeLegacy, requestPersist, estimate,
+    getAll, replaceAll,
+    putImage, getImage, deleteImage, clearImages,
+    kvGet, kvSet,
+    dataUrlToBlob, blobToDataUrl, newImageId,
+  };
+})();
+</script>
+
+<script>
+/* ============ ค่าเริ่มต้น & สถานะ ============ */
+window.__openedViaShare = new URLSearchParams(location.search).has('shared');   // [v25] จดไว้ก่อน loadSharedPhotos ลบ ?shared
+const SHARE_CACHE_NAME = 'sabuchi-shared-photos';
+const DEFAULT_INCOME_CATS  = ["เงินเดือน","ขายของ","อื่นๆ"];
+const DEFAULT_EXPENSE_CATS = ["อาหาร","เดินทาง","ค่าบ้าน/ค่าเช่า","อื่นๆ"];
+
+let incomeCats   = [...DEFAULT_INCOME_CATS];
+let expenseCats  = [...DEFAULT_EXPENSE_CATS];
+let budgets      = {};
+let entries      = [];
+// [v38] id รายการไม่ซ้ำและเพิ่มขึ้นเสมอ แม้เพิ่มหลายรายการในมิลลิวินาทีเดียวกัน
+let _lastId = 0;
+function newId(){ const t = Date.now(); _lastId = t > _lastId ? t : _lastId + 1; return _lastId; }
+function syncLastId(){ _lastId = Math.max(_lastId, entries.reduce((m,e) => Math.max(m, Math.floor(+e.id || 0)), 0)); }
+let pendingItems = [];
+let currentType  = "income";
+let editingId    = null;
+let dbReady      = true;
+let writeLocked  = false;   // [v25] true = โหลดข้อมูลไม่สำเร็จ → ห้ามเขียนทับของเดิม
+
+const thumbUrls = new Map();
+
+const thb = n => Number(n||0).toLocaleString('th-TH', {minimumFractionDigits:0, maximumFractionDigits:2});
+const thb2 = n => Number(n||0).toLocaleString('th-TH', {minimumFractionDigits:2, maximumFractionDigits:2});
+const monthKey = d => { const dt=new Date(d); return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`; };
+const monthLabel = key => { const [y,m]=key.split('-'); const names=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."]; return `${names[Number(m)-1]} ${Number(y)+543}`; };
+const currentMonthKey = () => monthKey(new Date());
+let selectedMonthKey = currentMonthKey();
+
+function toast(msg, ms=3200){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>el.classList.remove('show'), ms);
+}
+
+/* ============ คิวเขียนข้อมูล ============ */
+let writeChain = Promise.resolve();
+function queueWrite(fn){
+  if(!dbReady || writeLocked) return Promise.resolve();
+  writeChain = writeChain.then(fn).catch(err => {
+    console.error('write failed', err);
+    toast('บันทึกลงเครื่องไม่สำเร็จ — ลองสำรองข้อมูลแล้วเปิดแอปใหม่');
+  });
+  return writeChain;
+}
+const persistEntries = () => queueWrite(() => DB.replaceAll('entries', entries));
+const persistPending = () => queueWrite(() => DB.replaceAll('pending', pendingItems));
+const persistCats    = () => queueWrite(async () => { await DB.kvSet('income_cats', incomeCats); await DB.kvSet('expense_cats', expenseCats); });
+const persistBudgets = () => queueWrite(() => DB.kvSet('budgets', budgets));
+const saveEntries = persistEntries;
+const savePending = persistPending;
+const saveCats    = persistCats;
+const saveBudgets = persistBudgets;
+
+/* ============ Helper ============ */
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function localDateStr(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function updateCatList(){
+  const list = document.getElementById('catList');
+  list.innerHTML = (currentType==='income'?incomeCats:expenseCats).map(c=>`<option value="${escapeHtml(c)}">`).join('');
+}
+function refreshCatEditors(){
+  document.getElementById('incomeCatEdit').value = incomeCats.join(', ');
+  document.getElementById('expenseCatEdit').value = expenseCats.join(', ');
+}
+
+document.querySelectorAll('.type-toggle button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.type-toggle button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentType = btn.dataset.type;
+    updateCatList();
+  });
+});
+document.getElementById('fDate').value = localDateStr(new Date());
+
+/* ============ บันทึก / แก้ไข / ลบ ============ */
+document.getElementById('saveBtn').addEventListener('click', ()=>{
+  const date = document.getElementById('fDate').value;
+  const time = document.getElementById('fTime').value;
+  const amount = parseFloat(document.getElementById('fAmount').value);
+  const category = document.getElementById('fCategory').value.trim() || 'อื่นๆ';
+  const note = document.getElementById('fNote').value.trim();
+  if(!date || !amount || amount<=0){
+    document.getElementById('ocrStatus').textContent = 'กรุณาใส่วันที่และจำนวนเงินให้ถูกต้อง';
+    return;
+  }
+  if(editingId!=null){
+    const idx = entries.findIndex(e=>e.id===editingId);
+    if(idx>-1){
+      entries[idx] = {...entries[idx], type:currentType, date, time, amount, category, note};
+      if(!String(entries[idx].sig || '').startsWith('qr:')) delete entries[idx].sig;   // [v25] แก้แล้ว sig เดิมใช้ไม่ได้
+    }
+    cancelEdit();
+  } else {
+    entries.push({id:newId(), type:currentType, date, time, amount, category, note});
+  }
+  persistEntries();
+  document.getElementById('fAmount').value='';
+  document.getElementById('fTime').value='';
+  document.getElementById('fNote').value='';
+  document.getElementById('ocrStatus').textContent = '';
+  render();
+});
+
+function editEntry(id){
+  const e = entries.find(x=>x.id===id);
+  if(!e) return;
+  editingId = id;
+  document.querySelectorAll('.type-toggle button').forEach(b=>b.classList.toggle('active', b.dataset.type===e.type));
+  currentType = e.type;
+  updateCatList();
+  document.getElementById('fDate').value = e.date || '';
+  document.getElementById('fTime').value = e.time || '';
+  document.getElementById('fAmount').value = e.amount != null ? e.amount : '';
+  document.getElementById('fCategory').value = e.category || '';
+  document.getElementById('fNote').value = e.note || '';
+  document.getElementById('saveBtn').textContent = 'อัปเดตรายการ';
+  document.getElementById('cancelEditBtn').style.display = 'block';
+  if(window.goTab) goTab('add');                      // [v39] แก้ไขรายการ → ไปแท็บเพิ่ม
+  document.getElementById('fAmount').scrollIntoView({behavior:'smooth', block:'center'});
+}
+function cancelEdit(){
+  editingId = null;
+  document.getElementById('saveBtn').textContent = '💾 บันทึก';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  document.getElementById('fAmount').value='';
+  document.getElementById('fTime').value='';
+  document.getElementById('fCategory').value='';
+  document.getElementById('fNote').value='';
+  document.getElementById('fDate').value = localDateStr(new Date());
+}
+document.getElementById('cancelEditBtn').addEventListener('click', cancelEdit);
+
+function deleteEntry(id){
+  if(editingId===id) cancelEdit();
+  entries = entries.filter(e=>e.id!==id);
+  persistEntries();
+  render();
+}
+
+function exportToExcel(entries){
+  if(!entries.length){ alert('ยังไม่มีข้อมูลให้ส่งออก'); return; }
+  const header = ['วันที่', 'เวลา', 'ประเภท', 'จำนวนเงิน', 'หมวดหมู่', 'โน้ต'];
+  const sorted = [...entries].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+
+  const aoa = [header, ...sorted.map(it => [
+    { t: 's', v: it.date || '' },                 // "2026-08-18" ข้อความล้วน
+    { t: 's', v: it.time || '' },                 // "00:23"
+    { t: 's', v: it.type==='income'?'รายรับ':'รายจ่าย' },
+    { t: 'n', v: Number(it.amount) || 0 },        // ตัวเลขจริง คำนวณต่อได้
+    { t: 's', v: it.category || '' },
+    { t: 's', v: it.note || '' }
+  ])];
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{ wch: 12 }, { wch: 8 }, { wch: 10 }, { wch: 12 }, { wch: 16 }, { wch: 30 }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'รายการ');
+  XLSX.writeFile(wb, `Money-Diary-${localDateStr(new Date())}.xlsx`);
+}
+document.getElementById('exportXlsxBtn').addEventListener('click', ()=>exportToExcel(entries));
+
+/* ============ นำเข้า Excel / CSV ============ */
+const IMPORT_COL_ALIASES = {
+  date:     ['วันที่','วันที่ทำรายการ','วันเวลา','วัน','date','transaction date','datetime','trans date'],
+  time:     ['เวลา','time','เวลาทำรายการ'],
+  type:     ['ประเภท','type','รายการ','ประเภทรายการ'],
+  amount:   ['จำนวนเงิน','ยอดเงิน','จำนวน','amount','ยอด','debit','credit','value'],
+  category: ['หมวดหมู่','หมวด','category','ประเภทค่าใช้จ่าย'],
+  note:     ['โน้ต','หมายเหตุ','note','รายละเอียด','memo','description','บันทึก']
+};
+function normHeader(s){ return String(s||'').trim().toLowerCase().replace(/[\s._-]/g,''); }
+function buildColumnMap(headerRow){
+  const map = {};
+  headerRow.forEach((h, idx)=>{
+    const nh = normHeader(h);
+    for(const field in IMPORT_COL_ALIASES){
+      if(map[field]===undefined && IMPORT_COL_ALIASES[field].some(a=>normHeader(a)===nh)) map[field] = idx;
+    }
+  });
+  return map;
+}
+/* ---------- helper ---------- */
+const _pad = n => String(n).padStart(2, '0');
+function toISO(y, m, d) {
+  if (y < 100) y += (y > 50 ? 1900 : 2000);   // "26" -> 2026
+  if (y > 2400) y -= 543;                      // พ.ศ. -> ค.ศ.
+  if (!(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) return '';
+  return `${y}-${_pad(m)}-${_pad(d)}`;
+}
+
+/* ตรวจครั้งเดียวว่าเวอร์ชัน SheetJS ที่โหลดมา ต้องชดเชย timezone หรือไม่
+   (เขตเวลาบวกอย่างไทยมักไม่ต้อง แต่เขตเวลาลบต้องชดเชย — ตรวจอัตโนมัติแทนเดา) */
+let _tzFixNeeded = null;
+function needTZFix() {
+  if (_tzFixNeeded !== null) return _tzFixNeeded;
+  try {
+    const probe = XLSX.SSF.parse_date_code(45900, { date1904: false });
+    const asDate = new Date(Date.UTC(probe.y, probe.m - 1, probe.d));
+    _tzFixNeeded = asDate.getDate() !== probe.d;
+  } catch (e) {
+    _tzFixNeeded = true;   // เดาแบบปลอดภัย
+  }
+  return _tzFixNeeded;
+}
+function _fixTZ(d) {
+  return needTZFix() ? new Date(d.getTime() + d.getTimezoneOffset() * 60000) : d;
+}
+
+/* ---------- วันที่ ---------- */
+function excelCellDateToISO(d) {
+  if (!(d instanceof Date) || isNaN(d)) return '';
+  const f = _fixTZ(d);
+  return `${f.getFullYear()}-${_pad(f.getMonth() + 1)}-${_pad(f.getDate())}`;
+}
+
+/* ---------- เวลา ---------- */
+function excelCellTimeToHHMM(d) {
+  if (!(d instanceof Date) || isNaN(d)) return '';
+  const f = _fixTZ(d);
+  return `${_pad(f.getHours())}:${_pad(f.getMinutes())}`;
+}
+
+/* ---------- ตัวแปลงหลัก ---------- */
+function importParseDate(v, opts = {}) {
+  if (v === null || v === undefined || v === '') return '';
+  if (v instanceof Date && !isNaN(v)) return excelCellDateToISO(v);
+
+  if (typeof v === 'number' && isFinite(v)) {
+    if (typeof XLSX !== 'undefined' && XLSX.SSF) {
+      const dc = XLSX.SSF.parse_date_code(v, { date1904: !!opts.is1904 });
+      if (dc) return toISO(dc.y, dc.m, dc.d);
+    }
+    return '';
+  }
+
+  const s = String(v).trim();
+  if (!s) return '';
+
+  // YYYY-MM-DD
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (m) return toISO(+m[1], +m[2], +m[3]);
+
+  // a/b/yy — ตัดสินอัตโนมัติ
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
+  if (m) {
+    const a = +m[1], b = +m[2], y = +m[3];
+    if (b > 12) return toISO(y, a, b);                       // 8/18 -> ส.ค. 18
+    if (a > 12) return toISO(y, b, a);                       // 18/8 -> ส.ค. 18
+    return opts.dayFirst === false ? toISO(y, a, b) : toISO(y, b, a);  // [v25] กำกวม -> วัน/เดือน (ส่ง {dayFirst:false} ถ้าต้องการ M/D)
+  }
+
+  // วันที่ไทยแบบข้อความ เช่น "18 ก.ย. 2569"
+  const TH = ['ม.ค','ก.พ','มี.ค','เม.ย','พ.ค','มิ.ย','ก.ค','ส.ค','ก.ย','ต.ค','พ.ย','ธ.ค'];
+  m = s.match(/^(\d{1,2})\s*([^\s\d]+?)\.?\s*(\d{2,4})/);
+  if (m) {
+    const key = m[2].replace(/\./g, '').slice(0, 2);
+    const i = TH.findIndex(t => t.replace(/\./g, '').slice(0, 2) === key);
+    if (i >= 0) return toISO(+m[3], i + 1, +m[1]);
+  }
+
+  return '';
+}
+function importParseTime(v) {
+  if (v instanceof Date && !isNaN(v)) return excelCellTimeToHHMM(v);
+  if (typeof v === 'number' && isFinite(v)) {
+    const frac = v - Math.floor(v);
+    const mins = Math.round(frac * 1440);
+    return `${_pad(Math.floor(mins / 60) % 24)}:${_pad(mins % 60)}`;
+  }
+  const m = String(v || '').trim().match(/^(\d{1,2}):(\d{1,2})/);
+  return m ? `${_pad(+m[1])}:${_pad(+m[2])}` : '';
+}
+function importParseAmount(v){
+  if(typeof v === 'number') return v;
+  const s = String(v==null?'':v).replace(/[,฿\s]/g,'');
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+function importParseType(v, amount){
+  const s = String(v||'').trim().toLowerCase();
+  if(/^(income|รายรับ|รับ|\+)/.test(s)) return 'income';
+  if(/^(expense|รายจ่าย|จ่าย|-)/.test(s)) return 'expense';
+  return amount < 0 ? 'income' : 'expense';
+}
+function importExcelFile(file){
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const wb = XLSX.read(e.target.result, {type:'array', cellDates:true});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const is1904 = !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
+      const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:'', raw:true});
+      if(!rows.length){ alert('ไม่พบข้อมูลในไฟล์'); return; }
+      const colMap = buildColumnMap(rows[0]);
+      if(colMap.date===undefined){
+        toast('ไม่พบคอลัมน์ "วันที่" ในไฟล์ — ยกเลิกการนำเข้า');
+        return;
+      }
+      if(colMap.amount===undefined){
+        toast('ไม่พบคอลัมน์ "จำนวนเงิน" ในไฟล์ — ยกเลิกการนำเข้า');
+        return;
+      }
+      let added = 0, skipped = 0, dup = 0;
+      rows.slice(1).forEach((r, i)=>{
+        if(!r || r.every(c=>c==='' || c==null)) return;
+        const amount = importParseAmount(r[colMap.amount]);
+        const date = importParseDate(r[colMap.date], {is1904});
+        if(!date || !amount){ skipped++; return; }
+        const rec = {
+          id: newId(),
+          type: importParseType(colMap.type!==undefined ? r[colMap.type] : '', amount),
+          date,
+          time: colMap.time!==undefined ? importParseTime(r[colMap.time]) : '',
+          amount: Math.abs(amount),
+          category: colMap.category!==undefined ? (String(r[colMap.category]||'').trim() || 'อื่นๆ') : 'อื่นๆ',
+          note: colMap.note!==undefined ? String(r[colMap.note]||'').trim() : ''
+        };
+        rec.sig = slipSignature(rec);          // สร้าง sig หลังได้ date ครบแล้วเสมอ
+        if(findDuplicateEntry(rec)){ dup++; return; }
+        entries.push(rec);
+        added++;
+      });
+      if(added){ persistEntries(); render(); }
+      toast(`นำเข้า ${added} รายการ · ซ้ำ ${dup} · ข้าม ${skipped}`);
+    }catch(err){
+      alert('อ่านไฟล์ไม่สำเร็จ กรุณาตรวจสอบว่าเป็นไฟล์ Excel (.xlsx/.xls) หรือ CSV ที่ถูกต้อง');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+document.getElementById('importExcelBtn').addEventListener('click', ()=>{
+  document.getElementById('importExcelInput').value = '';
+  document.getElementById('importExcelInput').click();
+});
+document.getElementById('importExcelInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(file) importExcelFile(file);
+});
+
+/* ============ งบประมาณ / หมวดหมู่ / ตั้งค่า ============ */
+function renderBudget(){
+  const mk = selectedMonthKey;
+  document.getElementById('budgetMonthLabel').textContent = `· ${monthLabel(mk)}`;
+  document.getElementById('budgetInput').value = budgets[mk] || '';
+  const spent = entries.filter(e=>e.type==='expense' && monthKey(e.date)===mk).reduce((s,e)=>s + Number(e.amount||0),0);
+  const bg = +budgets[mk] || 0;
+  const view = document.getElementById('budgetView');
+  if(bg){
+    const p = Math.min(100, spent/bg*100);
+    const col = p>=100 ? 'var(--expense)' : p>=80 ? '#D6A85F' : 'var(--income)';
+    view.innerHTML = `
+      <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:4px;">
+        <span>ใช้ไป ${thb(spent)} บาท</span><span>งบ ${thb(bg)} บาท</span>
+      </div>
+      <div class="bar-track" style="height:11px; border-radius:6px;"><div class="bar-fill" style="width:${p}%; background:${col};"></div></div>
+      <div style="font-size:13px; color:${col}; margin-top:6px;">
+        ${p>=100 ? `⚠️ เกินงบแล้ว ${thb(spent-bg)} บาท` : `เหลือ ${thb(bg-spent)} บาท (${(100-p).toFixed(0)}%)`}
+      </div>`;
+  } else {
+    view.innerHTML = `<p class="sub" style="margin:0;">ยังไม่ได้ตั้งงบ — เดือนนี้ใช้ไปแล้ว ${thb(spent)} บาท</p>`;
+  }
+}
+document.getElementById('setBudgetBtn').addEventListener('click', ()=>{
+  const mk = selectedMonthKey;
+  const v = parseFloat(document.getElementById('budgetInput').value);
+  if(v > 0) budgets[mk] = v; else delete budgets[mk];
+  persistBudgets();
+  renderBudget();
+});
+
+function renderCatSum(){
+  const mk = selectedMonthKey;
+  document.getElementById('catSumMonthLabel').textContent = `· ${monthLabel(mk)}`;
+  const inMonth = entries.filter(e=>e.type==='expense' && monthKey(e.date)===mk);
+  const byCat = {};
+  inMonth.forEach(e=>{ const c = e.category || 'อื่นๆ'; byCat[c] = (byCat[c]||0) + Number(e.amount||0); });
+  const tot = Object.values(byCat).reduce((a,b)=>a+b,0);
+  const sorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const view = document.getElementById('catSumView');
+  if(!sorted.length){ view.innerHTML = '<div class="empty">ไม่มีรายจ่ายในเดือนนี้</div>'; return; }
+  view.innerHTML = `<div id="catSumList">` + sorted.map(([c,v])=>`
+    <div style="margin-bottom:7px;">
+      <div style="display:flex; justify-content:space-between; font-size:12px;">
+        <span>${escapeHtml(c)}</span><span>${thb(v)} บาท · ${(v/tot*100).toFixed(0)}%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(v/tot*100).toFixed(1)}%; background:var(--expense);"></div></div>
+    </div>`).join('') + `</div>`
+    + `<p class="sub" style="margin-top:6px;">รวมรายจ่าย ${thb(tot)} บาท · หมดกับ "${escapeHtml(sorted[0][0])}" มากที่สุด</p>`;
+}
+
+document.getElementById('saveCatsBtn').addEventListener('click', ()=>{
+  const inc = document.getElementById('incomeCatEdit').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const exp = document.getElementById('expenseCatEdit').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if(!inc.length || !exp.length){ alert('ต้องมีอย่างน้อย 1 หมวดหมู่ในแต่ละประเภท'); return; }
+  incomeCats = [...new Set(inc)];
+  expenseCats = [...new Set(exp)];
+  persistCats();
+  refreshCatEditors();
+  updateCatList();
+  toast('บันทึกหมวดหมู่แล้ว');
+});
+
+async function renderStorageInfo(){
+  const el = document.getElementById('storageInfo');
+  if(!el) return;
+  let html = `📦 ${entries.length} รายการ · ${pendingItems.length} รูปรอตรวจสอบ`;
+  const est = await DB.estimate();
+  if(est && est.quota){
+    const mb = n => (n/1048576).toFixed(n > 10485760 ? 0 : 1);
+    html += `<br><span style="font-size:12px;">ใช้พื้นที่ ${mb(est.usage)} MB จากโควตาราว ${mb(est.quota)} MB (${(est.usage/est.quota*100).toFixed(1)}%)</span>`;
+  }
+  let persisted = false;
+  try{ persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false; }catch(e){}
+  html += `<br><span style="font-size:12px;">โหมดเก็บถาวร: ${persisted ? 'เปิดอยู่ ✓' : 'ยังไม่เปิด — แนะนำให้สำรองข้อมูลเป็นระยะ'}</span>`;
+  el.innerHTML = html;
+}
+
+/* ============ เครื่องมือตรวจสอบระบบแชร์รูป ============ */
+document.getElementById('diagBtn').addEventListener('click', async ()=>{
+  const box = document.getElementById('diagView');
+  box.innerHTML = '<div class="diag-box">กำลังตรวจสอบ...</div>';
+  const L = [];
+  const ok  = (t) => `<span class="diag-ok">✓</span> ${t}`;
+  const bad = (t) => `<span class="diag-bad">✕</span> ${t}`;
+
+  L.push(`<b>URL:</b> ${location.href}`);
+  L.push(location.protocol === 'https:' || location.hostname === 'localhost'
+    ? ok('เชื่อมต่อแบบปลอดภัย (HTTPS)')
+    : bad('ไม่ใช่ HTTPS — Service Worker และ Share Target จะใช้งานไม่ได้'));
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if(isIOS) L.push(bad('อุปกรณ์ iOS — Safari ยังไม่รองรับ Web Share Target ต้องใช้ปุ่มเลือกรูปแทน'));
+
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  L.push(standalone ? ok('เปิดจากแอปที่ติดตั้งแล้ว') : bad('เปิดจากเบราว์เซอร์ — ต้องติดตั้งแอปก่อน ปุ่มแชร์จึงจะเห็น'));
+
+  if('serviceWorker' in navigator){
+    try{
+      const reg = await navigator.serviceWorker.getRegistration();
+      if(!reg) L.push(bad('ยังไม่ได้ลงทะเบียน Service Worker'));
+      else{
+        L.push(ok(`Service Worker: scope = ${reg.scope}`));
+        L.push(reg.active ? ok('สถานะ: active (พร้อมใช้งาน)') : bad('ยังไม่ active — ลองรีเฟรชหน้า'));
+        L.push(navigator.serviceWorker.controller ? ok('หน้านี้ถูกควบคุมโดย Service Worker') : bad('หน้านี้ยังไม่ถูกควบคุม — รีเฟรชอีกครั้ง'));
+      }
+    }catch(e){ L.push(bad('ตรวจสอบ Service Worker ไม่ได้: ' + e.message)); }
+  } else L.push(bad('เบราว์เซอร์นี้ไม่รองรับ Service Worker'));
+
+  try{
+    const mres = await fetch('manifest.json', {cache:'no-store'});
+    const mf = await mres.json();
+    L.push(mf.share_target ? ok(`manifest มี share_target → action = ${mf.share_target.action}`) : bad('manifest ไม่มี share_target'));
+    L.push(`<b>start_url:</b> ${mf.start_url} · <b>scope:</b> ${mf.scope}`);
+  }catch(e){ L.push(bad('โหลด manifest.json ไม่ได้: ' + e.message)); }
+
+  if('caches' in window){
+    try{
+      const cache = await caches.open(SHARE_CACHE_NAME);
+      const keys = await cache.keys();
+      const dbg = await cache.match('/__shared_debug');
+      L.push(`<b>แคชรูปที่แชร์:</b> ${keys.length} รายการ`);
+      if(dbg) L.push(`<b>ดีบักครั้งล่าสุด:</b> ${escapeHtml(await dbg.text())}`);
+    }catch(e){ L.push(bad('อ่านแคชไม่ได้: ' + e.message)); }
+  }
+
+  L.push(dbReady ? ok('IndexedDB พร้อมใช้งาน') : bad('IndexedDB เปิดไม่ได้ — ข้อมูลจะไม่ถูกบันทึก'));
+  box.innerHTML = `<div class="diag-box">${L.join('<br>')}</div>`;
+});
+
+/* ============ สำรอง / กู้คืน ============ */
+document.getElementById('backupBtn').addEventListener('click', async ()=>{
+  toast('กำลังเตรียมไฟล์สำรอง...');
+  const images = {};
+  for(const p of pendingItems){
+    if(!p.imageId) continue;
+    const blob = await DB.getImage(p.imageId);
+    if(blob) images[p.imageId] = await DB.blobToDataUrl(blob);
+  }
+  const backup = {
+    version: 2, exportedAt: new Date().toISOString(),
+    entries, pendingItems, images, incomeCats, expenseCats, budgets
+  };
+  const blob = new Blob([JSON.stringify(backup)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `Money-Diary-backup-${localDateStr(new Date())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('restoreBtn').addEventListener('click', ()=>{
+  document.getElementById('restoreInput').value = '';
+  document.getElementById('restoreInput').click();
+});
+document.getElementById('restoreInput').addEventListener('change', async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const data = JSON.parse(await file.text());
+    if(!Array.isArray(data.entries)) throw new Error('invalid');
+    const merge = confirm(`พบ ${data.entries.length} รายการในไฟล์สำรอง\n\nตกลง = รวมกับข้อมูลเดิม\nยกเลิก = ไปขั้นถัดไป (แทนที่ทั้งหมด หรือเลิกกู้คืน)`);
+    if(!merge && !confirm('แทนที่ข้อมูลทั้งหมดด้วยไฟล์สำรอง?\n\nข้อมูลที่อยู่ในเครื่องตอนนี้จะหายถาวร\n\nตกลง = แทนที่ · ยกเลิก = ไม่ทำอะไร')){ e.target.value = ''; return; }   // [v25]
+    if(merge){
+      const have = new Set(entries.map(x=>String(x.id)));
+      entries.push(...data.entries.filter(x=>!have.has(String(x.id))));
+    } else {
+      entries = data.entries;
+    }
+    syncLastId();                                     // [v38]
+
+    if(Array.isArray(data.pendingItems)){
+      const restored = [];
+      for(const raw of data.pendingItems){
+        const p = normalizePendingItem({...raw});
+        let dataUrl = '';
+        if(data.images && p.imageId && data.images[p.imageId]) dataUrl = data.images[p.imageId];
+        else if(typeof raw.url === 'string' && raw.url.startsWith('data:')) dataUrl = raw.url;
+        delete p.url;
+        if(dataUrl){
+          const blob = DB.dataUrlToBlob(dataUrl);
+          if(blob){
+            const iid = p.imageId || DB.newImageId();
+            await DB.putImage(iid, blob);
+            p.imageId = iid;
+            thumbUrls.set(iid, URL.createObjectURL(blob));
+          }
+        }
+        restored.push(p);
+      }
+      pendingItems = merge ? pendingItems.concat(restored) : restored;
+    }
+
+    if(Array.isArray(data.incomeCats) && data.incomeCats.length) incomeCats = data.incomeCats;
+    if(Array.isArray(data.expenseCats) && data.expenseCats.length) expenseCats = data.expenseCats;
+    if(data.budgets) budgets = {...budgets, ...data.budgets};
+
+    writeLocked = false;   // [v25] ผู้ใช้สั่งกู้คืนเอง → เปิดให้เขียนได้
+    await persistEntries(); await persistPending(); await persistCats(); await persistBudgets();
+    refreshCatEditors(); updateCatList();
+    render(); renderPending();
+    alert(`กู้คืนสำเร็จ ${data.entries.length} รายการ`);
+  }catch(err){
+    console.error(err);
+    alert('ไฟล์สำรองไม่ถูกต้อง กรุณาตรวจสอบว่าเป็นไฟล์ JSON ที่สร้างจากปุ่ม "สำรองข้อมูล"');
+  }
+  e.target.value = '';
+});
+document.getElementById('clearAllBtn').addEventListener('click', async ()=>{
+  if(!confirm('ลบข้อมูลทั้งหมด? การกระทำนี้ย้อนกลับไม่ได้\n\nแนะนำให้สำรองข้อมูลก่อน')) return;
+  if(!confirm('ยืนยันอีกครั้ง — รายการและรูปทั้งหมดจะหายถาวร')) return;
+  writeLocked = false;
+  if (typeof window.clearOcrState === 'function') { try { await window.clearOcrState(); } catch(e){} }   // [v38]
+  entries = [];
+  _lastId = 0;
+  pendingItems = [];
+  budgets = {};
+  thumbUrls.forEach(u => URL.revokeObjectURL(u));
+  thumbUrls.clear();
+  await persistEntries(); await persistPending(); await persistBudgets();
+  await queueWrite(() => DB.clearImages());
+  render(); renderPending();
+  toast('ลบข้อมูลทั้งหมดแล้ว');
+});
+
+/* ============ OCR pipeline ============ */
+function normalizePendingItem(it){
+  return { imageId:'', type:'expense', date:localDateStr(new Date()), time:'', amount:null, category:'',
+           statusText:'', rawText:'', dateNeedsReview:false, dateNote:'', monthCandidates:[], monthToken:'',
+           amountNeedsReview:false, amountAlternatives:[],
+           amountRaw:'', amountConfidence:0, amountSourceLine:'',
+           amountRecovered:false, amountRecoveredAlt:null, ...it };
+}
+
+function normalizeDigits(str){
+  const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
+  return (str||'').replace(/[๐-๙]/g, d => thaiDigits.indexOf(d));
+}
+function normalizeThaiText(str){
+  return (str||'').normalize('NFC').replace(/\u0E4D\s*\u0E32/g, '\u0E33');
+}
+// Tesseract บางครั้งอ่านข้อความไทยแล้วแทรกช่องว่างคั่นระหว่างตัวอักษรทุกตัว
+// เช่น "จ ำ น ว น เง ิ น" แทนที่จะเป็น "จำนวนเงิน" — ทำให้จับคีย์เวิร์ด/วันที่ไม่เจอ
+// ฟังก์ชันนี้ตรวจจับบรรทัดที่โดนปัญหานี้ (ส่วนใหญ่เป็นโทเค็นสั้นๆ) แล้วเชื่อมกลับ
+function collapseOcrCharSpacing(line){
+  const tokens = line.split(' ').filter(Boolean);
+  if (tokens.length < 4) return line;
+  const isNumPunct = t => /^[\d.,:%\-\/()]+$/.test(t);
+  const shortCount = tokens.filter(t => t.length <= 2 && !isNumPunct(t)).length;
+  if (shortCount / tokens.length < 0.5) return line;
+  return tokens.join('');
+}
+const MONEY_LINE_RE = /(จำนวน|จํานวน|ยอด|ธรรมเนียม|บาท|amount|fee)/i;
+function rescueSpacedCents(line) {
+  if (!MONEY_LINE_RE.test(line)) return line;
+  if (/\d[.,]\d{2}(?!\d)/.test(line)) return line;
+  return line.replace(/(\d{1,3}(?:,\d{3})*|\d+)[ \u00A0]+(\d{2})(?!\d)/g, '$1.$2');
+}
+
+function normalizeOcrText(text){
+  return (text || '')
+    .replace(/[’‘`´]/g, '')
+    .replace(/[，、]/g, ',')
+    .replace(/[〇○]/g, '0')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/(\d)\s+,\s*(\d{3})/g, '$1,$2')
+    .replace(/(\d),(\d{2})\b/g, '$1.$2')
+    .split('\n').map(l => l.trim()).filter(Boolean)
+    .map(rescueSpacedCents)        // ★ ต้องอยู่ก่อนบรรทัดถัดไป
+    .map(collapseOcrCharSpacing)
+    .join('\n');
+}
+
+/* ============================================================================
+ * SABUCHI — AMOUNT MODULE v2  (decimal-recovery edition)
+ * แก้บั๊ก: OCR อ่าน "50.00" เป็น "5000" เพราะจุดทศนิยมหายตอนสแกน
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  /* ---------- 1) ค่าคงที่ & Regex ---------- */
+
+  // ตัวคั่นทศนิยมที่ OCR มักอ่านเพี้ยน:  .  ,  ·  •  ∙
+  const DEC_SEP_CLASS = '[.,\\u00B7\\u2022\\u2219]';
+
+  // ตรวจว่าสลิปใบนี้แสดงทศนิยม 2 ตำแหน่งหรือไม่
+  const TWO_DP_RE = /\d\s*[.,\u00B7\u2022\u2219]\s*\d{2}(?!\d)/;
+
+  // เงิน: 1,234.56 / 1234.56 / 1 234 / 1234 / ฿50 / 50 บาท
+  const MONEY_RE = new RegExp(
+    '(?:฿|THB\\s*)?' +
+    '(\\d{1,3}(?:[,\\s\\u00A0]\\d{3})+|\\d+)' +
+    '(?:\\s*' + DEC_SEP_CLASS + '\\s*(\\d{2})(?!\\d))?' +
+    '\\s*(?:บาท|baht|THB|฿)?',
+    'gi'
+  );
+
+  const AMOUNT_KEYWORD_TIERS = [
+    { tier: 0, score: 100, re: /(จำนวนเงิน|จํานวนเงิน|ยอดเงิน|ยอดสุทธิ|ยอดชำระ|ยอดรวมสุทธิ|amount)/i },
+    { tier: 1, score: 78,  re: /(ยอดรวม|รวมทั้งสิ้น|รวมเงิน|สุทธิ|total|net\s*amount|grand)/i },
+    { tier: 2, score: 58,  re: /(ชำระ|โอน|จ่าย|รับเงิน|paid|pay|transfer)/i }
+  ];
+
+  const NEGATIVE_RE  = /(ค่าธรรมเนียม|ธรรมเนียม|fee|charge|คงเหลือ|ยอดคงเหลือ|balance|คะแนน|แต้ม|point|ภาษี|vat|ส่วนลด|discount|เลขที่|รหัส|ref|อ้างอิง|บัญชี|โทร|พร้อมเพย์|promptpay|ร้านค้า|ธุรกรรม|merchant)/i;
+  const ID_TOKEN_RE  = /\d[\dXx\*\-\s]{6,}/;
+  const MASKED_RE    = /[Xx\*]{2,}/;
+  const DATETIME_RE  = /(\d{1,2}\s*[:.]\s*\d{2}(?:\s*[:.]\s*\d{2})?)|((ม\.?ค|ก\.?พ|มี\.?ค|เม\.?ย|พ\.?ค|มิ\.?ย|ก\.?ค|ส\.?ค|ก\.?ย|ต\.?ค|พ\.?ย|ธ\.?ค)\.?)|(?:^|\D)(25\d{2}|20\d{2})(?:\D|$)/i;
+
+  const MAX_AMOUNT = 10000000;
+
+  /* ---------- 2) Helper ---------- */
+
+  function slipUsesTwoDecimals(lines) {
+    return lines.some(l => {
+      if (NEGATIVE_RE.test(l)) return false;   // ค่าธรรมเนียม/คงเหลือ ฯลฯ ไม่นับเป็นหลักฐาน
+      const m = l.match(TWO_DP_RE);
+      if (!m) return false;
+      // "0.00" ไม่นับ เพราะแทบทุกสลิปมีค่า 0.00 อยู่แล้ว ไม่ได้แปลว่ายอดเงินใช้ทศนิยม
+      return !/^0+[.,\u00B7\u2022\u2219]00$/.test(m[0].replace(/\s+/g, ''));
+    });
+  }
+
+  /**
+   * แปลง match → ตัวเลข พร้อมกู้จุดทศนิยมที่หาย
+   * @returns {{value:number, alt:number|null, recovered:boolean,
+   *            hasDecimal:boolean, grouped:boolean, raw:string}}
+   */
+  function parseMoneyMatch(m, ctx) {
+    const raw     = m[0];
+    const rawInt  = m[1] || '';
+    const cents   = m[2] || null;
+    const grouped = /[,\s\u00A0]/.test(rawInt);
+    const digits  = rawInt.replace(/[,\s\u00A0]/g, '');
+
+    // (ก) มีสตางค์มาครบ → เชื่อได้ทันที
+    if (cents !== null) {
+      return { value: parseFloat(digits + '.' + cents), alt: null,
+               recovered: false, hasDecimal: true, grouped, raw };
+    }
+
+    const plain = parseFloat(digits);
+
+    // (ข) มี , คั่นหลักพัน = ยอดเต็มบาทแน่นอน → ห้ามกู้ (กัน 1,234 → 12.34)
+    // (ค) สลิปไม่ได้ใช้ทศนิยมเลย → ปล่อยผ่าน
+    // (ง) สั้นกว่า 3 หลัก → ไม่ใช่กรณีจุดหาย
+    if (grouped || !ctx.twoDp || digits.length < 3) {
+      return { value: plain, alt: null, recovered: false,
+               hasDecimal: false, grouped, raw };
+    }
+
+    // (จ) กู้สตางค์: 2 หลักท้าย = สตางค์
+    const fixed = parseFloat(digits.slice(0, -2) + '.' + digits.slice(-2));
+    return { value: fixed, alt: plain, recovered: true,
+             hasDecimal: false, grouped, raw };
+  }
+
+  /* ---------- 3) extractAmount ---------- */
+
+  const EMPTY_RESULT = {
+    value: null, raw: '', confidence: 0, needsReview: true,
+    alternatives: [], sourceLine: '', recovered: false, recoveredAlt: null
+  };
+
+  function extractAmount(lines) {
+    if (!Array.isArray(lines) || !lines.length) return Object.assign({}, EMPTY_RESULT);
+
+    const ctx = { twoDp: slipUsesTwoDecimals(lines) };
+    const candidates = [];
+
+    lines.forEach((line, idx) => {
+      if (!line || !/\d/.test(line)) return;
+
+      const hasKeyword = AMOUNT_KEYWORD_TIERS.some(t => t.re.test(line));
+      if (MASKED_RE.test(line)   && !hasKeyword) return;  // XXX-X-XX856-9
+      if (DATETIME_RE.test(line) && !hasKeyword) return;  // 28ก.ย.2569-19:26
+      if (ID_TOKEN_RE.test(line) && !hasKeyword) return;  // รหัสอ้างอิง…
+
+      const negative = NEGATIVE_RE.test(line);
+
+      let base = 0, tier = 99;
+      for (const t of AMOUNT_KEYWORD_TIERS) {
+        if (t.re.test(line) && t.score > base) { base = t.score; tier = t.tier; }
+      }
+      if (base === 0) base = 22;   // ไม่มีคีย์เวิร์ด → เก็บเป็นตัวสำรอง
+
+      MONEY_RE.lastIndex = 0;
+      let m;
+      while ((m = MONEY_RE.exec(line)) !== null) {
+        if (m[0].replace(/\D/g, '') === '') { MONEY_RE.lastIndex++; continue; }
+
+        const p = parseMoneyMatch(m, ctx);
+        const v = p.value;
+        if (!isFinite(v) || v <= 0 || v >= MAX_AMOUNT) continue;
+
+        let score = base;
+        if (/฿|บาท|baht|THB/i.test(p.raw)) score += 10;
+        if (p.hasDecimal)                  score += 12;
+        if (p.grouped)                     score += 8;
+        if (p.recovered)                   score -= 6;
+        if (negative)                      score -= 55;
+        score -= Math.min(idx * 0.4, 8);
+
+        candidates.push({
+          value: +v.toFixed(2),
+          alt: p.alt, recovered: p.recovered,
+          raw: p.raw.trim(), score, tier, line, idx
+        });
+      }
+    });
+
+    if (!candidates.length) return Object.assign({}, EMPTY_RESULT);
+
+    candidates.sort((a, b) =>
+      b.score - a.score || a.tier - b.tier || b.value - a.value
+    );
+
+    const best     = candidates[0];
+    const runnerUp = candidates.find(c => c.value !== best.value) || null;
+    const gap      = runnerUp ? (best.score - runnerUp.score) : 100;
+
+    const confidence  = Math.max(0, Math.min(100, Math.round(best.score)));
+    const needsReview = best.recovered || confidence < 45 || gap < 10;
+
+    const alternatives = [];
+    if (best.recovered && best.alt != null) alternatives.push(+best.alt.toFixed(2));
+    for (const c of candidates) {
+      if (alternatives.length >= 4) break;
+      if (c.value !== best.value && alternatives.indexOf(c.value) === -1) {
+        alternatives.push(c.value);
+      }
+    }
+
+    return {
+      value: best.value,
+      raw: best.raw,
+      confidence,
+      needsReview,
+      alternatives,
+      sourceLine: best.line,
+      recovered: best.recovered,
+      recoveredAlt: best.alt != null ? +best.alt.toFixed(2) : null
+    };
+  }
+
+  /* ---------- 4) export ---------- */
+  global.MONEY_RE            = MONEY_RE;
+  global.extractAmount       = extractAmount;
+  global.parseMoneyMatch     = parseMoneyMatch;
+  global.slipUsesTwoDecimals = slipUsesTwoDecimals;
+
+})(window);
+
+function otsuThreshold(hist, total){
+  let sum = 0;
+  for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sumB = 0, wB = 0, best = 0, thr = 128;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t];
+    if (!wB) continue;
+    const wF = total - wB;
+    if (!wF) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB, mF = (sum - sumB) / wF;
+    const between = wB * wF * (mB - mF) ** 2;
+    if (between > best) { best = between; thr = t; }
+  }
+  return thr;
+}
+
+async function preprocessImage(file, { minWidth = 1400, maxWidth = 2600 } = {}){
+  const bitmap = await createImageBitmap(file);
+  let scale = 1;
+  if (bitmap.width < minWidth) scale = minWidth / bitmap.width;
+  if (bitmap.width * scale > maxWidth) scale = maxWidth / bitmap.width;
+  const w = Math.round(bitmap.width * scale);
+  const h = Math.round(bitmap.height * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const hist = new Array(256).fill(0);
+  for (let i = 0; i < d.length; i += 4) {
+    const g = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
+    d[i] = d[i + 1] = d[i + 2] = g;
+    hist[g]++;
+  }
+  const thr = otsuThreshold(hist, w * h);
+  const soft = 28;
+  for (let i = 0; i < d.length; i += 4) {
+    const g = d[i];
+    const v = g < thr - soft ? 0 : g > thr + soft ? 255 : g;
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  ctx.putImageData(img, 0, 0);
+  if (bitmap.close) bitmap.close();
+  return canvas;
+}
+
+async function makePhotoBlob(file, maxW = 1024){
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxW / bitmap.width);
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+  if (bitmap.close) bitmap.close();
+  return new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.72));
+}
+
+const isHeicLike = (file) => /heic|heif/i.test(file.type || '') || /\.hei[cf]$/i.test(file.name || '');
+
+/* ============================================================================
+ * SABUCHI — THAI MONTH MATCHER v3  (glyph-class edition)
+ * แก้บั๊ก: OCR อ่าน "ต.ค." เป็น "a.A." แล้วระบบเดาเป็น ก.ค. (เดือน 7)
+ * แทนที่: THAI_MONTHS / CONFUSE_MAP / subCost / levenshtein / fuzzyMonthMatch
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  /* ---------- 1) ตารางเดือน — ตัด alias 2 ตัวอักษรอันตรายออกจาก en ทั้งหมด ---------- */
+  const THAI_MONTHS = [
+    { num:1,  full:'มกราคม',     abbr:'ม.ค.',  sig:['M','C'],     en:['jan','january'] },
+    { num:2,  full:'กุมภาพันธ์', abbr:'ก.พ.',  sig:['K','P'],     en:['feb','february'] },
+    { num:3,  full:'มีนาคม',     abbr:'มี.ค.', sig:['M','i','C'], en:['mar','march'] },
+    { num:4,  full:'เมษายน',     abbr:'เม.ย.', sig:['e','M','Y'], en:['apr','april'] },
+    { num:5,  full:'พฤษภาคม',    abbr:'พ.ค.',  sig:['P','C'],     en:['may'] },
+    { num:6,  full:'มิถุนายน',   abbr:'มิ.ย.', sig:['M','i','Y'], en:['jun','june'] },
+    { num:7,  full:'กรกฎาคม',    abbr:'ก.ค.',  sig:['K','C'],     en:['jul','july'] },
+    { num:8,  full:'สิงหาคม',    abbr:'ส.ค.',  sig:['S','C'],     en:['aug','august'] },
+    { num:9,  full:'กันยายน',    abbr:'ก.ย.',  sig:['K','Y'],     en:['sep','sept','september'] },
+    { num:10, full:'ตุลาคม',     abbr:'ต.ค.',  sig:['C','C'],     en:['oct','october'] },
+    { num:11, full:'พฤศจิกายน',  abbr:'พ.ย.',  sig:['P','Y'],     en:['nov','november'] },
+    { num:12, full:'ธันวาคม',    abbr:'ธ.ค.',  sig:['T','C'],     en:['dec','december'] },
+  ];
+
+  /* ---------- 2) คลาสรูปอักษร: ตัวอักษร -> กลุ่มพยัญชนะที่เป็นไปได้ ----------
+   * K = ก   C = ค/ด/ต   M = ม   P = พ   Y = ย   S = ส   T = ธ
+   * ตัวละตินคือสิ่งที่ Tesseract พ่นออกมาเวลาอ่านพยัญชนะไทยไม่ออก
+   */
+  const CHAR_CLASS = {
+    // --- ไทย (canonical) ---
+    'ก':['K'], 'ถ':['K'], 'ภ':['K'],
+    'ค':['C'], 'ด':['C'], 'ต':['C'], 'ฅ':['C'], 'อ':['C'],
+    'ม':['M'],
+    'พ':['P'], 'ฟ':['P'], 'ผ':['P'],
+    'ย':['Y'],
+    'ส':['S'], 'ล':['S'], 'ซ':['S'],
+    'ธ':['T'], 'ฐ':['T'], 'ร':['T'],
+    // --- ละติน / ตัวเลขที่ OCR พ่นแทน ---
+    'n':['K'], 'N':['K'], 'h':['K'], 'ñ':['K'], 'ŋ':['K'], 'π':['K'],
+    'a':['C'], 'A':['C'], 'o':['C'], 'O':['C'], 'q':['C'],
+    'c':['C'], 'C':['C'], 'd':['C'], 'D':['C'], '0':['C'],
+    'm':['M'], 'M':['M'],
+    'w':['P'], 'W':['P'], 'v':['P'],
+    'y':['Y'], 'Y':['Y'], 'u':['Y'], 'U':['Y'], 'g':['Y'],
+    's':['S'], 'S':['S'],
+    't':['T'], 'T':['T'],
+  };
+
+  // สระ/เครื่องหมายที่ต้องตีความ (ไม่ใช่พยัญชนะ)
+  const E_MARK = 'เแlLI';          // สระ เ นำหน้า (เม.ย.)
+  const I_MARK = '\u0E34\u0E35\u0E36\u0E37';  // ิ ี ึ ื  (มี.ค. / มิ.ย.)
+  // เศษขยะที่ต้องทิ้งทันที: วรรณยุกต์ ทัณฑฆาต สระ ุ ู จุด ช่องว่าง ตัวเลข
+  const JUNK_RE = /[\u0E38\u0E39\u0E47-\u0E4E\u0E3A\s.,\-_|/\\()\[\]{}*'"`^~!?:;0-9]/g;
+
+  /* ---------- 3) ตารางยืนยันจากของจริง (override ชั้นบนสุด) ----------
+   * key = token ที่ normalize แล้ว (lowercase, ตัดจุด/ช่องว่าง)
+   * เพิ่มได้เรื่อย ๆ เมื่อเจอรูปแบบใหม่
+   */
+  const MONTH_ALIASES = {
+    'aa':10, 'aä':10, 'ad':10, 'as':10,      // ต.ค. -> a.A. / a.d. (ยืนยันแล้ว)
+    'na':7,  'nn':7,                          // ก.ค.
+    'ng':9,  'nu':9, 'ny':9,                  // ก.ย.
+    'wa':5,  'wu':11,                         // พ.ค. / พ.ย.
+    'ua':1,  'ma':1,                          // ม.ค.
+    'aw':2,  'nw':2,                          // ก.พ.
+  };
+
+  /* ---------- 4) สร้าง signature ของ token ---------- */
+  /** @returns {Array<{marker?:string, set?:string[]}>|null} */
+  function tokenSignature(token) {
+    const s = String(token || '').replace(JUNK_RE, '');
+    if (!s) return null;
+    const out = [];
+    for (const ch of s) {
+      if (E_MARK.indexOf(ch) >= 0) { out.push({ marker: 'e' }); continue; }
+      if (I_MARK.indexOf(ch) >= 0) { out.push({ marker: 'i' }); continue; }
+      const cls = CHAR_CLASS[ch];
+      if (cls) out.push({ set: cls });
+      else return null;             // มีตัวที่แปลไม่ออก -> ยกเลิก ไปใช้วิธีอื่น
+    }
+    return out.length ? out : null;
+  }
+
+  function sigMatches(tokSig, monthSig) {
+    if (tokSig.length !== monthSig.length) return false;
+    for (let i = 0; i < monthSig.length; i++) {
+      const t = tokSig[i], m = monthSig[i];
+      if (m === 'e' || m === 'i') { if (t.marker !== m) return false; }
+      else { if (!t.set || t.set.indexOf(m) < 0) return false; }
+    }
+    return true;
+  }
+
+  const stripMarks = arr => arr.filter(x => typeof x === 'string' ? (x!=='e'&&x!=='i') : !x.marker);
+
+  /* ---------- 5) Levenshtein (ใช้เฉพาะ token ยาว >= 3) ---------- */
+  function lev(a, b) {
+    const m = a.length, n = b.length;
+    if (!m) return n; if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j), cur = new Array(n + 1);
+    for (let i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (let j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+                          prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      const t = prev; prev = cur; cur = t;
+    }
+    return prev[n];
+  }
+
+  /* ---------- 6) ตัวจับคู่หลัก ---------- */
+  /**
+   * @returns {{num:number|null, month:object|null, confidence:number,
+   *            ambiguous:boolean, tier:number, method:string,
+   *            candidates:number[], note:string}}
+   */
+  function matchMonthToken(token) {
+    const FAIL = { num:null, month:null, confidence:0, ambiguous:true,
+                   tier:9, method:'none', candidates:[], note:'' };
+    const raw = String(token || '').trim();
+    if (!raw) return FAIL;
+
+    const key = raw.replace(JUNK_RE, '').toLowerCase();
+    const thai = raw.replace(/[^\u0E00-\u0E7F]/g, '');
+    const ok = (num, conf, method, note, cands) => ({
+      num, month: THAI_MONTHS[num - 1], confidence: conf,
+      ambiguous: conf < 0.8, tier: conf >= 0.95 ? 1 : conf >= 0.8 ? 2 : 3,
+      method, candidates: cands || [num], note: note || ''
+    });
+
+    /* TIER 1 — ตรงเป๊ะ (ไทยเต็ม / ตัวย่อไทย / อังกฤษ) */
+    for (const M of THAI_MONTHS) {
+      const abbrK = M.abbr.replace(JUNK_RE, '');
+      if (thai === M.full || thai === abbrK) return ok(M.num, 1.0, 'exact');
+      if (M.en.indexOf(key) >= 0)            return ok(M.num, 1.0, 'exact-en');
+    }
+    /* TIER 1 — ขึ้นต้นตรง (เช่น "ตุลา", "octo") */
+    for (const M of THAI_MONTHS) {
+      if (thai.length >= 3 && M.full.startsWith(thai)) return ok(M.num, 0.92, 'prefix-th');
+      if (key.length  >= 3 && M.en.some(e => e.startsWith(key) || key.startsWith(e)))
+        return ok(M.num, 0.92, 'prefix-en');
+    }
+    /* TIER 1 — ตารางยืนยันจากของจริง */
+    if (Object.prototype.hasOwnProperty.call(MONTH_ALIASES, key)) {
+      return ok(MONTH_ALIASES[key], 0.95, 'alias', 'จับคู่จากตาราง OCR ที่ยืนยันแล้ว');
+    }
+
+    /* TIER 2 — glyph-class signature (หัวใจของการแก้บั๊กนี้) */
+    const sig = tokenSignature(raw);
+    if (sig) {
+      let hits = THAI_MONTHS.filter(M => sigMatches(sig, M.sig)).map(M => M.num);
+      let relaxed = false;
+      if (!hits.length) {                       // OCR ทำสระหาย -> ผ่อนเกณฑ์
+        const bare = sig.filter(x => !x.marker);
+        hits = THAI_MONTHS.filter(M => sigMatches(bare, stripMarks(M.sig))).map(M => M.num);
+        relaxed = true;
+      }
+      if (hits.length === 1) {
+        const pureThai = /^[\u0E00-\u0E7F.\s]+$/.test(raw);
+        const conf = pureThai ? 0.93 : (relaxed ? 0.72 : 0.84);
+        return ok(hits[0], conf, 'glyph',
+          pureThai ? '' : 'กู้จากรูปอักษรที่ OCR อ่านเพี้ยน — ควรตรวจสอบ', hits);
+      }
+      if (hits.length > 1) {
+        return { num: hits[0], month: THAI_MONTHS[hits[0] - 1], confidence: 0.45,
+                 ambiguous: true, tier: 3, method: 'glyph-ambiguous', candidates: hits,
+                 note: 'เป็นไปได้หลายเดือน: ' + hits.map(n => THAI_MONTHS[n-1].abbr).join(' / ') };
+      }
+    }
+
+    /* TIER 3 — Levenshtein: ใช้เฉพาะ token ยาวพอเท่านั้น (ปิดช่องโหว่ 'na'/'ng') */
+    const cand = thai.length >= 3 ? thai : (key.length >= 3 ? key : '');
+    if (!cand) {
+      return Object.assign({}, FAIL, { note: 'token สั้นเกินไป ไม่ยอมเดาแบบ fuzzy' });
+    }
+    const maxD = cand.length >= 5 ? 2 : 1;
+    let best = null, second = null;
+    for (const M of THAI_MONTHS) {
+      const pool = [M.full, M.abbr.replace(JUNK_RE, '')].concat(M.en);
+      for (const p of pool) {
+        if (Math.abs(p.length - cand.length) > maxD) continue;
+        const d = lev(cand, p.toLowerCase());
+        if (d > maxD) continue;
+        const sc = 1 - d / Math.max(cand.length, p.length);
+        if (!best || sc > best.sc) { second = best; best = { num: M.num, sc }; }
+        else if ((!second || sc > second.sc) && M.num !== best.num) second = { num: M.num, sc };
+      }
+    }
+    if (!best) return Object.assign({}, FAIL, { note: 'ไม่พบเดือนที่ใกล้เคียงพอ' });
+
+    const close = second && (best.sc - second.sc) < 0.12 && second.num !== best.num;
+    return {
+      num: best.num, month: THAI_MONTHS[best.num - 1],
+      confidence: close ? Math.min(best.sc, 0.55) : best.sc * 0.9,
+      ambiguous: !!close, tier: 3, method: 'fuzzy',
+      candidates: close ? [best.num, second.num] : [best.num],
+      note: close ? 'ใกล้เคียงกับ ' + THAI_MONTHS[second.num-1].abbr + ' ด้วย' : 'จับคู่แบบประมาณ'
+    };
+  }
+
+  /* ---------- 7) ของเดิมเรียกชื่อนี้ — คงสัญญาไว้ ---------- */
+  function fuzzyMonthMatch(token) {
+    const r = matchMonthToken(token);
+    global.__lastMonthMatch = r;          // ให้ matchDateFuzzy ดึงรายละเอียดต่อ
+    return r.num ? r : null;              // ★ ถ้าโค้ดเดิมคาดหวังตัวเลขล้วน ให้เปลี่ยนเป็น r.num
+  }
+
+  global.THAI_MONTHS     = THAI_MONTHS;
+  global.MONTH_ALIASES   = MONTH_ALIASES;
+  global.matchMonthToken = matchMonthToken;
+  global.fuzzyMonthMatch = fuzzyMonthMatch;
+  global.levenshtein     = lev;
+
+  console.log('[month-matcher] v3 active');
+})(window);
+function toChristianYear(y){
+  let n = parseInt(y, 10);
+  if (isNaN(n)) return null;
+  if (y.length <= 2) n = n >= 40 ? 2500 + n : 2000 + n;
+  if (n > 2400) n -= 543;
+  return n;
+}
+const DATE_PATTERNS = [
+  // [v25] (วัน)(เลขเกินที่ติดหน้าเดือน - ไม่บังคับ)(เดือน)(ปี)
+  { re: /(\d{1,2})(?:[ \t]+(\d)(?=\s*[\u0E00-\u0E7Fa-zA-Z]))?\s*((?:[\u0E00-\u0E7Fa-zA-Z]\s*\.?\s*){1,12})\s*(\d{2,4})/g, type: 'thai' },
+  { re: /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/g, type: 'numeric' },
+  { re: /(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/g, type: 'iso' },
+];
+function matchDateFuzzy(text){
+  const results = [];
+  for (const p of DATE_PATTERNS) {
+    p.re.lastIndex = 0;
+    let m;
+    while ((m = p.re.exec(text)) !== null) {
+      // [v25] guard: เลขวันที่ที่ติดกับเวลา/ตัวเลขข้างหน้า (เช่น "09:05 1 ต.ค.") ห้ามเอาไปรวมเป็นวัน → ลองใหม่หลังเลขนั้น
+      if (p.type === 'thai' && m[2] !== undefined &&
+          /[\d:.,\-]$/.test(text.slice(Math.max(0, m.index - 2), m.index))) { p.re.lastIndex = m.index + m[1].length; continue; }
+      let day, month, year, conf = 0.9, note = '', ambiguous = false;
+      let monthCands = [], monthToken = '', monthMethod = '';
+      if (p.type === 'thai') {
+        const mm = matchMonthToken(m[3]);              // [v25] เดือนย้ายมาอยู่ m[3]
+        if (!mm.num) continue;                         // แปลเดือนไม่ออก -> ข้าม pattern นี้
+
+        day = +m[1];
+        if (m[2] !== undefined) {
+          const merged = +(m[1] + m[2]);
+          if (m[1].length === 1 && merged >= 1 && merged <= 31) {
+            day = merged;                              // "1 3ต.ค." -> 13 (OCR แยกเลขออกจากกัน)
+            note = 'รวมตัวเลขวันที่ที่ OCR แยกกัน';
+          } else {
+            note = 'ตัดตัวเลขเกินหน้าเดือนออก';         // "12 3ต.ค." -> 12
+          }
+        }
+
+        month = mm.num;
+        year  = toChristianYear(m[4]);                 // ปีย้ายมาอยู่ m[4]
+        conf = mm.confidence;
+        ambiguous = !!mm.ambiguous || mm.method === 'glyph' || mm.method === 'alias';
+        if (mm.note) note = note ? `${note}, ${mm.note}` : mm.note;
+        monthCands = mm.candidates; monthToken = m[3].trim(); monthMethod = mm.method;
+        if (mm.ambiguous) conf = Math.min(conf, 0.6);
+        if (m[2] !== undefined) conf = Math.min(conf, 0.75);   // ให้เด้งให้ผู้ใช้ตรวจ
+      } else if (p.type === 'numeric') {
+        day = +m[1]; month = +m[2]; year = toChristianYear(m[3]);
+        if (day > 12 && month > 12) continue;
+        if (month > 12) { [day, month] = [month, day]; conf = 0.6; note = 'สลับวัน/เดือนอัตโนมัติ'; }
+        else if (day <= 12) { conf = 0.7; note = 'รูปแบบ dd/mm หรือ mm/dd กำกวม'; }
+      } else {
+        year = toChristianYear(m[1]); month = +m[2]; day = +m[3]; conf = 0.95;
+      }
+      if (!year || month < 1 || month > 12 || day < 1 || day > 31) continue;
+      const dt = new Date(year, month - 1, day);
+      if (dt.getMonth() !== month - 1) continue;
+      const now = new Date();
+      if (year < 2000 || year > now.getFullYear() + 1) { conf -= 0.3; note = note || 'ปีดูผิดปกติ'; }
+      results.push({
+        iso: `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,
+        day, month, year, confidence: conf, note,
+        needsReview: conf < 0.8 || ambiguous,
+        monthCandidates: monthCands, monthToken, monthMethod,
+        matchedText: m[0].trim(), index: m.index,
+      });
+    }
+  }
+  if (!results.length) return null;
+  results.sort((a, b) => b.confidence - a.confidence || a.index - b.index);
+  return results[0];
+}
+function extractTime(text){
+  let m = /(\d{1,2}):([0-5]\d)(?::[0-5]\d)?\s*(?:น\.?|hrs?)?/.exec(text || '');
+  if(!m) m = /(\d{1,2})\.([0-5]\d)\s*(?:น\.?|hrs)/.exec(text || '');
+  if (!m) return '';
+  const h = +m[1], mi = +m[2];
+  if (h > 23 || mi > 59) return '';
+  return `${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;
+}
+
+function slipSignature(item){
+  const s = v => String(v ?? '').trim().replace(/\s+/g, ' ');
+
+  // มาจากการสแกนสลิป (มี rawText) -> ใช้เลขอ้างอิงจากใบเสร็จเป็นหลัก แม่นกว่า
+  if (item.rawText) {
+    const refs = item.rawText.match(/\d{8,}/g) || [];
+    const ref = refs.sort((a,b)=>b.length-a.length)[0] || '';
+    if (ref) return `${s(item.date)}|${Number(item.amount||0).toFixed(2)}|${ref}`;
+  }
+
+  // ไม่มี rawText (เช่น นำเข้าจาก Excel) -> ใช้ทุกฟิลด์ที่มองเห็นแทน
+  const t = (() => {
+    const m = s(item.time).match(/^(\d{1,2}):(\d{1,2})/);
+    return m ? `${String(+m[1]).padStart(2,'0')}:${String(+m[2]).padStart(2,'0')}` : '';
+  })();
+  return [
+    s(item.date), t, s(item.type),
+    Number(item.amount || 0).toFixed(2),
+    s(item.category), s(item.note)
+  ].join('|');
+}
+// [v38] กุญแจหลวม: วันที่|เวลา(HH:MM)|ประเภท|ยอด ใช้เฉพาะเมื่อมีเวลา
+// (รายการไม่มีเวลา เช่น กรอกเอง จะไม่ใช้ เพราะยอดเท่ากันวันเดียวกันเป็นเรื่องปกติ)
+function looseKey(x){
+  const t = String(x.time || '').slice(0,5);
+  if (!t) return '';
+  return `${x.date}|${t}|${x.type}|${Number(x.amount||0).toFixed(2)}`;
+}
+function findDuplicateEntry(item){
+  if (item.qrKey){
+    const hit = entries.find(e => e.qrKey === item.qrKey);
+    if (hit) return hit;
+  }
+  const sig = slipSignature(item), lk = looseKey(item);
+  // [v25] รายการที่กรอกเองไม่มี sig → คำนวณให้ครั้งแรกที่ตรวจ แล้วเก็บไว้
+  return entries.find(e => {
+    if(!e.sig) e.sig = slipSignature(e);
+    return e.sig === sig || (lk && looseKey(e) === lk);
+  });
+}
+
+/* ---------- คิวรอตรวจสอบ ---------- */
+async function copyText(text){
+  try{
+    if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); return true; }
+  }catch(_){}
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly','');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  }catch(_){ return false; }
+}
+
+function renderPending(){
+  const el = document.getElementById('pendingList');
+  if(pendingItems.length===0){ el.innerHTML=''; el.style.display='none'; return; }
+  el.style.display='block';
+  const sortedPending = [...pendingItems].sort((a,b)=>
+    (b.date||'').localeCompare(a.date||'') || (b.time||'').localeCompare(a.time||'') || a.id-b.id
+  );
+  el.innerHTML = `<div class="pending-header"><span>รอตรวจสอบ ${pendingItems.length} รูป</span><button type="button" class="mini-btn" id="saveAllBtn">บันทึกทั้งหมด</button></div>` +
+    sortedPending.map(p=>{
+      const src = p.imageId ? (thumbUrls.get(p.imageId) || '') : '';
+      const flagged = p.dateNeedsReview || p.amountNeedsReview || findDuplicateEntry(p);
+      return `
+      <div class="pending-card${flagged ? ' needs-review' : ''}" data-pid="${Number(p.id)}">
+        <div class="pending-top">
+          <div class="thumb-wrap">
+            <img class="thumb" src="${src}" alt="รูปสลิป">
+            <div class="thumb-hint">แตะรูปเพื่อขยาย</div>
+          </div>
+          <div class="pending-top-info">
+            <div class="type-toggle mini">
+              <button type="button" data-type="income" class="${p.type==='income'?'active':''}">รายรับ</button>
+              <button type="button" data-type="expense" class="${p.type==='expense'?'active':''}">รายจ่าย</button>
+            </div>
+            <div class="ocr-mini">${escapeHtml(p.statusText||'')}</div>
+            ${flagged ? `<div class="warn-badges">${p.dateNeedsReview?'<span class="warn-badge">⚠ ตรวจวันที่</span>':''}${p.amountNeedsReview?'<span class="warn-badge">⚠ ตรวจยอด</span>':''}${findDuplicateEntry(p)?'<span class="warn-badge dup-badge">🔁 อาจซ้ำ</span>':''}</div>` : ''}
+            ${p.dateNote ? `<div class="ocr-hint">${escapeHtml(p.dateNote)}</div>` : ''}
+            ${p.rawText ? `<details class="ocr-raw"><summary>ยอดไม่ตรง? ดูข้อความที่ OCR อ่านได้</summary><pre>${escapeHtml(p.rawText)}</pre><button type="button" class="chip copy-ocr">📋 คัดลอกข้อความ OCR</button></details>` : ''}
+          </div>
+        </div>
+        <div class="pending-fields">
+          <div class="two-col">
+            <input type="date" class="p-date" value="${escapeHtml(p.date)}">
+            <input type="time" class="p-time" value="${escapeHtml(p.time||'')}">
+          </div>
+          <div class="two-col">
+            <input type="number" class="p-amount" step="0.01" placeholder="จำนวนเงิน" value="${p.amount != null ? p.amount : ''}">
+            <input list="catList" class="p-category" placeholder="หมวดหมู่" value="${escapeHtml(p.category||'')}">
+          </div>
+          ${(p.dateNeedsReview && p.date && p.monthToken) ? `
+          <div class="recover-warn">
+            <div class="recover-title">ตรวจวันที่ — OCR อ่านเดือนได้ว่า "${escapeHtml(p.monthToken)}"</div>
+            ${p.dateNote ? `<div class="recover-src">${escapeHtml(p.dateNote)}</div>` : ''}
+            <div class="recover-opts">
+              ${(p.showMonthPicker
+                  ? [1,2,3,4,5,6,7,8,9,10,11,12]
+                  : (p.monthCandidates && p.monthCandidates.length ? p.monthCandidates : [+p.date.slice(5,7)]))
+                .map((n, i) => `<button type="button" class="chip ${(!p.showMonthPicker && i === 0) ? 'chip-primary' : ''}" data-set-month="${n}">${THAI_MONTHS[n-1].abbr}</button>`).join('')}
+              ${p.showMonthPicker ? '' : '<button type="button" class="chip chip-ghost" data-open-month-picker="1">เดือนอื่น…</button>'}
+            </div>
+          </div>` : ''}
+          ${p.amountRecovered ? `
+          <div class="recover-warn">
+            <div class="recover-title">จุดทศนิยมอาจหายจากการสแกน — เลือกยอดที่ถูกต้อง</div>
+            <div class="recover-opts">
+              <button type="button" class="chip chip-primary" data-alt-amt="${Number(p.amount)}">${thb2(p.amount)} ฿</button>
+              ${p.amountRecoveredAlt != null
+                ? `<button type="button" class="chip" data-alt-amt="${Number(p.amountRecoveredAlt)}">${thb2(p.amountRecoveredAlt)} ฿</button>`
+                : ''}
+            </div>
+            ${p.amountSourceLine ? `<div class="recover-src">อ่านจาก: ${escapeHtml(p.amountSourceLine)}</div>` : ''}
+          </div>` : ''}
+          ${(p.amountAlternatives && p.amountAlternatives.length) ? `
+          <div class="alt-amts">
+            <span>ยอดอื่นที่เจอ:</span>
+            ${p.amountAlternatives
+                .filter(v => v !== p.amountRecoveredAlt && v !== p.amount)
+                .map(v=>`<button type="button" class="chip" data-alt-amt="${Number(v)}">${thb(v)}</button>`).join('')}
+          </div>` : ''}
+        </div>
+        <div class="pending-actions">
+          <button type="button" class="mini-btn discard">ลบ</button>
+          <button type="button" class="mini-btn save">บันทึก</button>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+function readCardIntoItem(item, card){
+  const activeBtn = card.querySelector('.type-toggle.mini button.active');
+  item.type = activeBtn ? activeBtn.dataset.type : item.type;
+  item.date = card.querySelector('.p-date').value;
+  item.time = card.querySelector('.p-time').value;
+  item.amount = parseFloat(card.querySelector('.p-amount').value);
+  item.category = card.querySelector('.p-category').value.trim() || 'อื่นๆ';
+}
+
+function dropPendingItem(item){
+  pendingItems = pendingItems.filter(p => p.id !== item.id);
+  if(item.imageId){
+    const url = thumbUrls.get(item.imageId);
+    if(url) URL.revokeObjectURL(url);
+    thumbUrls.delete(item.imageId);
+    queueWrite(() => DB.deleteImage(item.imageId));
+  }
+}
+
+function openLightbox(src){
+  if(!src) return;
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightboxOverlay').classList.add('open');
+}
+function closeLightbox(){ document.getElementById('lightboxOverlay').classList.remove('open'); }
+document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+document.getElementById('lightboxOverlay').addEventListener('click', (e)=>{ if(e.target.id==='lightboxOverlay') closeLightbox(); });
+
+document.getElementById('pendingList').addEventListener('click', (e)=>{
+  if(e.target.classList.contains('thumb')){ openLightbox(e.target.src); return; }
+
+  if(e.target.closest('.copy-ocr')){
+    const card = e.target.closest('.pending-card');
+    const item = card && pendingItems.find(p=>String(p.id)===card.dataset.pid);
+    if(item) copyText(item.rawText || '').then(ok => toast(ok ? 'คัดลอกข้อความ OCR แล้ว' : 'คัดลอกไม่สำเร็จ ลองกดค้างที่ข้อความแล้วเลือกคัดลอก'));
+    return;
+  }
+
+  if(e.target.closest('[data-open-month-picker]')){
+    const card = e.target.closest('.pending-card');
+    const item = card && pendingItems.find(p=>String(p.id)===card.dataset.pid);
+    if(item){ readCardIntoItem(item, card); item.showMonthPicker = true; renderPending(); }
+    return;
+  }
+
+  const monthBtn = e.target.closest('[data-set-month]');
+  if(monthBtn){
+    const card = monthBtn.closest('.pending-card');
+    const item = card && pendingItems.find(p=>String(p.id)===card.dataset.pid);
+    if(!item) return;
+    readCardIntoItem(item, card);                // เก็บค่าที่แก้ไว้ในช่องอื่นก่อน
+    if(!item.date) return;
+    const mo = +monthBtn.dataset.setMonth;
+    const [y, , d] = item.date.split('-').map(Number);
+    const last = new Date(y, mo, 0).getDate();   // กัน 31 ก.ย.
+    item.date = `${y}-${String(mo).padStart(2,'0')}-${String(Math.min(d,last)).padStart(2,'0')}`;
+    item.dateNeedsReview = false;
+    item.dateNote = '';
+    item.monthCandidates = [];
+    item.showMonthPicker = false;
+    persistPending();
+    renderPending();
+    return;
+  }
+
+  if(e.target.matches('.chip[data-alt-amt]')){
+    const card = e.target.closest('.pending-card');
+    if(!card) return;
+    const item = pendingItems.find(p=>String(p.id)===card.dataset.pid);
+    if(!item) return;
+    item.amount = parseFloat(e.target.dataset.altAmt);
+    item.amountNeedsReview = false;
+    persistPending();
+    renderPending();
+    return;
+  }
+
+  if(e.target.id==='saveAllBtn'){
+    const keep = [];
+    document.querySelectorAll('#pendingList .pending-card').forEach(card=>{
+      const item = pendingItems.find(p=>String(p.id)===card.dataset.pid);
+      if(!item) return;
+      readCardIntoItem(item, card);
+      if(!(item.date && item.amount>0)){ keep.push(item); return; }
+      if(findDuplicateEntry(item) && !confirm('มีสลิปที่ดูเหมือนซ้ำกับรายการที่บันทึกไว้แล้ว ต้องการบันทึกซ้ำไหม?')){ keep.push(item); return; }
+      entries.push({id:newId(), sig:slipSignature(item), qrKey:item.qrKey||undefined, type:item.type, date:item.date, time:item.time||'', amount:item.amount, category:item.category, note:''});
+      if(item.imageId){
+        const url = thumbUrls.get(item.imageId);
+        if(url) URL.revokeObjectURL(url);
+        thumbUrls.delete(item.imageId);
+        queueWrite(() => DB.deleteImage(item.imageId));
+      }
+    });
+    pendingItems = keep;
+    persistEntries(); persistPending(); renderPending(); render();
+    return;
+  }
+
+  const card = e.target.closest('.pending-card');
+  if(!card) return;
+  const item = pendingItems.find(p=>String(p.id)===card.dataset.pid);
+  if(!item) return;
+
+  if(e.target.matches('.type-toggle.mini button')){
+    card.querySelectorAll('.type-toggle.mini button').forEach(b=>b.classList.toggle('active', b===e.target));
+    item.type = e.target.dataset.type;
+    persistPending();
+  } else if(e.target.classList.contains('save')){
+    readCardIntoItem(item, card);
+    if(!item.date || !item.amount || item.amount<=0){
+      item.statusText = 'กรุณาใส่วันที่และจำนวนเงินให้ถูกต้องก่อนบันทึก';
+      persistPending(); renderPending(); return;
+    }
+    if(findDuplicateEntry(item) && !confirm('สลิปนี้ดูเหมือนซ้ำกับรายการที่บันทึกไว้แล้ว ต้องการบันทึกซ้ำไหม?')) return;
+    entries.push({id:newId(), sig:slipSignature(item), qrKey:item.qrKey||undefined, type:item.type, date:item.date, time:item.time||'', amount:item.amount, category:item.category, note:''});
+    dropPendingItem(item);
+    persistEntries(); persistPending(); renderPending(); render();
+  } else if(e.target.classList.contains('discard')){
+    dropPendingItem(item);
+    persistPending(); renderPending(); render();
+  }
+});
+
+document.getElementById('pendingList').addEventListener('input', (e)=>{
+  if(!e.target.matches('.p-date, .p-time, .p-amount, .p-category')) return;
+  const card = e.target.closest('.pending-card');
+  if(!card) return;
+  const item = pendingItems.find(p=>String(p.id)===card.dataset.pid);
+  if(!item) return;
+  readCardIntoItem(item, card);
+  persistPending();
+});
+
+/* ---------- คิวประมวลผลรูป ---------- */
+let uploadQueue = [];
+let queueRunning = false;
+function enqueueFiles(files){ files.forEach(f => uploadQueue.push(f)); runQueue(); }
+const RECYCLE_EVERY = 10;   // [v37] สร้าง worker ใหม่ทุก 10 รูป เพื่อคืนหน่วยความจำ
+let sinceRecycle = 0;
+
+async function runQueue(){
+  if(queueRunning) return;
+  queueRunning = true;
+  clearTimeout(ocrIdleTimer);                       // [v37]
+  const status = document.getElementById('ocrStatus');
+  let done = 0;
+  try {                                             // [v37]
+    while(uploadQueue.length){
+      const file = uploadQueue.shift();
+      done++;
+      status.textContent = `กำลังอ่านรูปที่ ${done}/${done + uploadQueue.length}...`;
+      try {
+        // [v37] กันค้างรอบนอก ถ้ารูปเดียวใช้เกิน 2 นาที ให้ข้ามไปรูปถัดไป
+        await withTimeout(processOneFile(file), 120000, 'อ่านรูปนานเกินไป');
+      } catch (err) {
+        console.error('[queue] รูปที่', done, err);
+        const it = ocrCurrentItem;
+        if (it) {
+          it.statusText = 'อ่านรูปไม่สำเร็จ (ใช้เวลานานเกินไป) กรุณากรอกยอดเอง';
+          it.amountNeedsReview = true;
+          persistPending(); renderPending();
+        }
+        await resetOcrWorker();
+        sinceRecycle = 0;
+        continue;
+      }
+      if (++sinceRecycle >= RECYCLE_EVERY) {        // [v37]
+        await resetOcrWorker();
+        sinceRecycle = 0;
+      }
+    }
+    status.textContent = 'อ่านครบแล้ว — ตรวจสอบยอดแต่ละใบด้านล่างก่อนกดบันทึก';
+  } finally {
+    queueRunning = false;                           // [v37] คืนค่าทุกกรณี คิวจะไม่ค้างถาวร
+    ocrCurrentItem = null;
+    scheduleWorkerCleanup();
+  }
+}
+
+const OCR_PATHS = {
+  workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/worker.min.js',
+  corePath:   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/',
+  langPath:   'https://tessdata.projectnaptha.com/4.0.0',
+};
+// [v38] ชีพจร OCR: Tesseract รายงานความคืบหน้าผ่าน logger ทุกครั้ง ใช้ดูว่ายังไม่ค้าง
+let ocrBeat = 0;
+const OCR_OPTS = { ...OCR_PATHS, logger: () => { ocrBeat = Date.now(); } };
+let ocrWorker = null, ocrWorkerP = null, ocrIdleTimer = null;
+let ocrGen = 0;              // [v37] เลขรุ่นของ worker ใช้ทิ้ง worker ที่โหลดเสร็จหลังถูกรีเซ็ตไปแล้ว
+let ocrCurrentItem = null;   // [v37] รายการที่กำลังอ่านอยู่ ใช้เปลี่ยนสถานะเมื่อค้าง
+
+// [v37] ตั้งเวลาหมดอายุให้ Promise ถ้าเกินเวลาจะ error แทนการรอไปเรื่อยๆ
+function withTimeout(promise, ms, msg = 'timeout'){
+  let t;
+  const timer = new Promise((_, reject) => {
+    t = setTimeout(() => { const e = new Error(msg); e.isTimeout = true; reject(e); }, ms);
+  });
+  return Promise.race([promise, timer]).finally(() => clearTimeout(t));
+}
+
+// [v38] หมดเวลาเฉพาะเมื่อ "ไม่มีความคืบหน้า" เกิน idleMs (โหลดโมเดลช้าแต่ยังโหลดอยู่ ไม่ถูกตัด)
+function withIdleTimeout(promise, idleMs, msg = 'timeout'){
+  ocrBeat = Date.now();
+  let iv;
+  const dog = new Promise((_, rej) => {
+    iv = setInterval(() => {
+      if (Date.now() - ocrBeat > idleMs){ const e = new Error(msg); e.isTimeout = true; rej(e); }
+    }, 1000);
+  });
+  return Promise.race([promise, dog]).finally(() => clearInterval(iv));
+}
+
+async function getOcrWorker(){
+  clearTimeout(ocrIdleTimer);                       // [v37] มีการใช้ worker อยู่ ยกเลิกตัวนับปิด
+  if(ocrWorker) return ocrWorker;
+  if(!ocrWorkerP){
+    const gen = ocrGen;                             // [v37]
+    const p = (async () => {
+      const w = await Tesseract.createWorker('tha+eng', 1, OCR_OPTS);
+      try {                                         // [v38] ตั้งค่าพังก็ต้องปิด worker ไม่ปล่อยค้าง
+        if (typeof setOcrBaseParams === 'function') await setOcrBaseParams(w);
+        if (gen !== ocrGen) throw new Error('worker ถูกรีเซ็ตระหว่างโหลด');   // [v37]
+      } catch (e) { w.terminate().catch(()=>{}); throw e; }
+      ocrWorker = w;
+      return w;
+    })();
+    ocrWorkerP = p;
+    const clear = () => { if (ocrWorkerP === p) ocrWorkerP = null; };
+    p.then(clear, clear);
+  }
+  return ocrWorkerP;
+}
+
+// [v37] ปิด worker ทันทีและล้างค่า เพื่อให้รอบถัดไปสร้างใหม่
+async function resetOcrWorker(){
+  ocrGen++;
+  clearTimeout(ocrIdleTimer);
+  const w = ocrWorker;
+  ocrWorker = null;
+  ocrWorkerP = null;
+  if (w) { try { await withTimeout(w.terminate(), 5000); } catch(e){} }
+}
+
+function scheduleWorkerCleanup(){
+  clearTimeout(ocrIdleTimer);
+  ocrIdleTimer = setTimeout(() => {
+    if (queueRunning) return;                       // [v37] กำลังอ่านอยู่ ห้ามปิด (ต้นเหตุหลัก)
+    resetOcrWorker();
+  }, 120000);
+}
+
+function prewarmOcr(){
+  if(ocrWorker || ocrWorkerP || typeof Tesseract === 'undefined') return;
+  getOcrWorker().then(() => { if(!queueRunning) scheduleWorkerCleanup(); }).catch(() => {});
+}
+
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden && !queueRunning) scheduleWorkerCleanup();   // [v37]
+});
+(function(){ const fi = document.getElementById('fileInput'); if(fi) fi.addEventListener('click', prewarmOcr); })();
+window.addEventListener('pagehide', ()=>{ if(ocrWorker){ ocrWorker.terminate().catch(()=>{}); ocrWorker=null; } });
+
+async function processOneFile(file){
+  const item = normalizePendingItem({
+    id: newId(),
+    date: localDateStr(new Date()),
+    statusText: 'กำลังอ่าน...',
+  });
+
+  let decodeFailed = false;
+  try{
+    const blob = await makePhotoBlob(file);
+    if(blob){
+      const iid = DB.newImageId();
+      if(dbReady) await DB.putImage(iid, blob);
+      item.imageId = iid;
+      thumbUrls.set(iid, URL.createObjectURL(blob));
+    }
+  }catch(err){ decodeFailed = true; }
+
+  pendingItems.push(item);
+  persistPending();
+  renderPending();
+
+  if(decodeFailed){
+    item.statusText = isHeicLike(file)
+      ? 'เบราว์เซอร์นี้เปิดไฟล์ HEIC จาก iPhone ไม่ได้ — ตั้งค่ากล้องเป็น "ประสิทธิภาพสูงสุด (JPEG)" หรือแชร์รูปเป็น JPEG แล้วลองใหม่'
+      : 'เปิดไฟล์รูปนี้ไม่ได้ กรุณากรอกยอดเอง หรือลองรูปอื่น';
+    item.amountNeedsReview = true;
+    persistPending(); renderPending();
+    return;
+  }
+
+  try{
+    const canvas = await preprocessImage(file);
+    const worker = await getOcrWorker();
+    const { data } = await worker.recognize(canvas);
+    const text = normalizeOcrText(normalizeThaiText(normalizeDigits(data.text || '')));
+    const lines = text.split('\n');
+    // ---- AMOUNT (v2) ----
+    const amtHit = extractAmount(lines) || {};
+    const dateHit = matchDateFuzzy(text);
+    const foundTime = extractTime(text);
+
+    item.amount             = amtHit.value ?? null;
+    item.amountRaw          = amtHit.raw || '';
+    item.amountConfidence   = amtHit.confidence || 0;
+    item.amountNeedsReview  = !amtHit.value || !!amtHit.needsReview;
+    item.amountAlternatives = amtHit.alternatives || [];
+    item.amountSourceLine   = amtHit.sourceLine || '';
+    item.amountRecovered    = !!amtHit.recovered;          // ★ ใหม่
+    item.amountRecoveredAlt = amtHit.recoveredAlt ?? null; // ★ ใหม่
+    item.rawText = text;
+
+    if(dateHit) item.date = dateHit.iso;
+    item.dateNeedsReview = !dateHit || dateHit.needsReview;
+    item.monthCandidates = (dateHit && dateHit.monthCandidates) || [];
+    item.monthToken = (dateHit && dateHit.monthToken) || '';
+    item.dateNote = (dateHit && dateHit.note) || (!dateHit ? 'อ่านวันที่ไม่ได้ กรุณาตรวจสอบ (ใช้วันนี้แทนไปก่อน)' : '');
+    if(foundTime) item.time = foundTime;
+
+    const amountPart = item.amount!=null ? `เดายอด: ${thb(item.amount)} บาท${item.amountNeedsReview?' (ควรตรวจสอบ)':''}` : 'อ่านยอดไม่สำเร็จ กรุณากรอกเอง';
+    const datePart = dateHit ? `พบวันที่ในสลิป: ${dateHit.iso}${item.dateNeedsReview?' (ควรตรวจสอบ)':''}` : 'ไม่พบวันที่ในสลิป (ใช้วันนี้แทน)';
+    const timePart = foundTime ? ` · เวลา: ${foundTime}` : '';
+    item.statusText = `${amountPart} · ${datePart}${timePart} — ตรวจสอบก่อนบันทึก`;
+  }catch(err){
+    console.error(err);
+    item.statusText = 'อ่านรูปไม่สำเร็จ กรุณากรอกยอดเอง';
+    item.amountNeedsReview = true;
+  }
+  persistPending();
+  renderPending();
+}
+
+/* ---------- รับรูปจากปุ่ม "แชร์" ---------- */
+async function loadSharedPhotos(){
+  const params = new URLSearchParams(location.search);
+  if(params.get('shared') !== '1') return;
+  history.replaceState(null, '', location.pathname);
+
+  const status = document.getElementById('ocrStatus');
+  if(!('caches' in window)){
+    if(status) status.textContent = 'อุปกรณ์นี้ไม่รองรับการแชร์รูปเข้าแอปโดยตรง กรุณาเลือกรูปจากปุ่มด้านบนแทน';
+    return;
+  }
+
+  // รอให้ service worker พร้อมก่อน กันกรณีเปิดแอปเย็นๆ แล้วอ่านแคชไม่เจอ
+  try{
+    if(navigator.serviceWorker) await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise(r => setTimeout(r, 3000))
+    ]);
+  }catch(e){}
+
+  try{
+    const cache = await caches.open(SHARE_CACHE_NAME);
+
+    // ลองอ่านซ้ำได้สูงสุด 5 ครั้ง เผื่อ SW ยังเขียนไม่เสร็จตอน redirect
+    let count = 0;
+    for(let attempt = 0; attempt < 5; attempt++){
+      const countRes = await cache.match('/__shared_count');
+      count = countRes ? parseInt(await countRes.text(), 10) || 0 : 0;
+      if(count > 0) break;
+      await new Promise(r => setTimeout(r, 250));
+    }
+
+    if(!count){
+      const debugRes = await cache.match('/__shared_debug');
+      const debugText = debugRes ? await debugRes.text() : '(ไม่มีข้อมูลดีบัก)';
+      console.warn('Share target debug:', debugText);
+
+      const emptyBody = /body=0B/.test(debugText);
+      if(status){
+        status.innerHTML = emptyBody
+          ? 'รับรูปที่แชร์มาไม่ได้ — แอปต้นทาง (เช่น แอปธนาคารรุ่นใหม่) ไม่อนุญาตให้ส่งไฟล์ต่อ<br>' +
+            '<b>วิธีแก้:</b> แคปหน้าจอสลิปแล้วแชร์ภาพแคปแทน หรือกดปุ่มเลือกรูปด้านบน<br>' +
+            '<span style="font-size:11px;">ดีบัก: ' + escapeHtml(debugText) + '</span>'
+          : 'ไม่พบรูปที่แชร์เข้ามา ลองใหม่ หรือเลือกรูปจากปุ่มด้านบนแทน<br>' +
+            '<span style="font-size:11px;">ดีบัก: ' + escapeHtml(debugText) + '</span>';
+      }
+
+      // เปิดหน้าต่างเลือกรูปให้เลย ผู้ใช้จะได้ไม่ต้องหาปุ่มเอง
+      setTimeout(()=>{
+        const inp = document.getElementById('fileInput');
+        if(inp) inp.click();
+      }, 600);
+      return;
+    }
+
+    const files = [];
+    for(let i=0;i<count;i++){
+      const res = await cache.match(`/__shared_photo_${i}`);
+      if(!res) continue;
+      const blob = await res.blob();
+      if(!blob || !blob.size) continue;
+      const nameHeader = res.headers.get('X-File-Name');
+      const name = nameHeader ? decodeURIComponent(nameHeader) : `shared-${i}.jpg`;
+      files.push(new File([blob], name, { type: blob.type || 'image/jpeg' }));
+    }
+
+    if(files.length){
+      if(status) status.textContent = `รับรูปที่แชร์มา ${files.length} รูป กำลังอ่าน...`;
+      enqueueFiles(files);
+    } else if(status){
+      status.textContent = 'ไม่พบรูปที่แชร์เข้ามา ลองกดปุ่ม "เลือกรูปจากแกลลอรี่" ด้านบนแทน';
+    }
+  }catch(err){
+    console.error('load shared photos failed', err);
+    if(status) status.textContent = 'แชร์รูปเข้าแอปไม่สำเร็จ กรุณาเลือกรูปจากปุ่มด้านบนแทน';
+  }finally{
+    try{
+      const cache = await caches.open(SHARE_CACHE_NAME);
+      const keys = await cache.keys();
+      await Promise.all(keys.map(k => cache.delete(k)));
+    }catch(e){}
+    if(navigator.serviceWorker && navigator.serviceWorker.controller){
+      navigator.serviceWorker.controller.postMessage({ type:'SHARE_CLEAR' });
+    }
+  }
+}
+
+document.getElementById('fileInput').addEventListener('change', (e)=>{
+  const files = Array.from(e.target.files || []);
+  if(files.length) enqueueFiles(files);
+  e.target.value = '';
+});
+
+/* ============ เรนเดอร์หน้าหลัก ============ */
+function render(){
+  const sorted = [...entries].sort((a,b)=> (b.date||'').localeCompare(a.date||'') || b.id-a.id);
+
+  const monthKeys = Array.from(new Set([currentMonthKey(), ...entries.map(e=>monthKey(e.date))])).sort().reverse();
+  if(!monthKeys.includes(selectedMonthKey)) selectedMonthKey = currentMonthKey();
+
+  const selectEl = document.getElementById('monthSelect');
+  selectEl.innerHTML = monthKeys.map(k=>`<option value="${escapeHtml(k)}" ${k===selectedMonthKey?'selected':''}>${monthLabel(k)}</option>`).join('');
+  document.getElementById('prevMonthBtn').disabled = monthKeys.indexOf(selectedMonthKey) >= monthKeys.length-1;
+  document.getElementById('nextMonthBtn').disabled = monthKeys.indexOf(selectedMonthKey) <= 0;
+
+  const isCurrent = selectedMonthKey === currentMonthKey();
+  document.getElementById('monthEyebrow').textContent = `Money Diary · ${isCurrent ? 'เดือนนี้' : monthLabel(selectedMonthKey)}`;
+  document.getElementById('monthTitle').textContent = `รายรับ–รายจ่าย ${monthLabel(selectedMonthKey)}`;
+
+  let mi=0, me=0;
+  entries.forEach(e=>{ if(monthKey(e.date)===selectedMonthKey){ if(e.type==='income') mi+=Number(e.amount||0); else me+=Number(e.amount||0); } });
+  document.getElementById('monthIncome').textContent = thb(mi);
+  document.getElementById('monthExpense').textContent = thb(me);
+  document.getElementById('monthNet').textContent = thb(mi-me);
+
+  let allIncome=0, allExpense=0;
+  entries.forEach(e=>{ if(e.type==='income') allIncome+=Number(e.amount||0); else allExpense+=Number(e.amount||0); });
+  document.getElementById('allTimeIncome').textContent = thb(allIncome);
+  document.getElementById('allTimeExpense').textContent = thb(allExpense);
+  document.getElementById('allTimeNet').textContent = thb(allIncome-allExpense);
+
+  document.getElementById('entryListTitle').textContent = isCurrent ? '📒 รายการเดือนนี้' : `📒 รายการเดือน ${monthLabel(selectedMonthKey)}`;
+  document.getElementById('backToCurrentBtn').style.display = isCurrent ? 'none' : 'inline-block';
+  const monthEntries = sorted.filter(e=>monthKey(e.date)===selectedMonthKey);
+  const listEl = document.getElementById('entryList');
+  if(monthEntries.length===0){
+    listEl.innerHTML = `<div class="empty">${isCurrent ? 'ยังไม่มีรายการ — เริ่มบันทึกรายการแรกของคุณด้านบน' : 'ไม่มีรายการในเดือนนี้'}</div>`;
+  } else {
+    listEl.innerHTML = monthEntries.map(e=>`
+      <div class="entry ${e.type}">
+        <div class="dot"></div>
+        <div class="meta">
+          <div class="cat">${escapeHtml(e.category||'')}${e.note?` · ${escapeHtml(e.note)}`:''}</div>
+          <div class="date">${escapeHtml(e.date)}${e.time?` · ${escapeHtml(e.time)} น.`:''}</div>
+        </div>
+        <div class="amt">${e.type==='income'?'+':'-'}${thb(e.amount)}</div>
+        <div class="entry-actions">
+          <button class="edit" onclick="editEntry(${Number(e.id)})">✏️ แก้ไข</button>
+          <button class="del" onclick="deleteEntry(${Number(e.id)})">🗑 ลบ</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const byMonth = {};
+  entries.forEach(e=>{
+    const k = monthKey(e.date);
+    if(!byMonth[k]) byMonth[k] = {income:0, expense:0};
+    byMonth[k][e.type] += Number(e.amount||0);
+  });
+  const keys = Object.keys(byMonth).sort().reverse();
+  const maxVal = Math.max(1, ...keys.map(k=>Math.max(byMonth[k].income, byMonth[k].expense)));
+  const body = document.getElementById('compareBody');
+  if(keys.length===0){
+    body.innerHTML = '<tr><td colspan="4" class="empty">ยังไม่มีข้อมูลเปรียบเทียบ</td></tr>';
+  } else {
+    body.innerHTML = keys.map(k=>{
+      const {income, expense} = byMonth[k];
+      const net = income - expense;
+      return `<tr>
+        <td>${monthLabel(k)}</td>
+        <td>${thb(income)}<div class="bar-track"><div class="bar-fill" style="width:${(income/maxVal*100).toFixed(0)}%; background:var(--income);"></div></div></td>
+        <td>${thb(expense)}<div class="bar-track"><div class="bar-fill" style="width:${(expense/maxVal*100).toFixed(0)}%; background:var(--expense);"></div></div></td>
+        <td class="${net>=0?'net-pos':'net-neg'}">${net>=0?'+':''}${thb(net)}</td>
+      </tr>`;
+    }).join('');
+  }
+  renderBudget();
+  renderCatSum();
+  renderStorageInfo();
+}
+
+document.getElementById('monthSelect').addEventListener('change', (e)=>{ selectedMonthKey = e.target.value; render(); });
+document.getElementById('prevMonthBtn').addEventListener('click', ()=>{
+  const opts = Array.from(document.getElementById('monthSelect').options).map(o=>o.value);
+  const idx = opts.indexOf(selectedMonthKey);
+  if(idx < opts.length-1){ selectedMonthKey = opts[idx+1]; render(); }
+});
+document.getElementById('nextMonthBtn').addEventListener('click', ()=>{
+  const opts = Array.from(document.getElementById('monthSelect').options).map(o=>o.value);
+  const idx = opts.indexOf(selectedMonthKey);
+  if(idx > 0){ selectedMonthKey = opts[idx-1]; render(); }
+});
+document.getElementById('backToCurrentBtn').addEventListener('click', ()=>{ selectedMonthKey = currentMonthKey(); render(); });
+
+/* ============ Bootstrap ============ */
+async function hydrateThumbs(){
+  for(const p of pendingItems){
+    if(!p.imageId || thumbUrls.has(p.imageId)) continue;
+    const blob = await DB.getImage(p.imageId);
+    if(blob) thumbUrls.set(p.imageId, URL.createObjectURL(blob));
+  }
+}
+
+/* [v25] เปิดจากทางลัด "สแกนสลิป" (?action=scan) */
+function handleLaunchAction(){
+  const p = new URLSearchParams(location.search);
+  if(p.get('action') !== 'scan') return;
+  history.replaceState(null, '', location.pathname);
+  if(window.goTab) goTab('add');                      // [v39]
+  const btn = document.querySelector('label.file-btn');
+  if(btn){
+    btn.scrollIntoView({behavior:'smooth', block:'center'});
+    try{ btn.animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}], {duration:650, iterations:2}); }catch(e){}
+  }
+  toast('แตะ "เลือกรูปจากแกลลอรี่" เพื่อเพิ่มสลิป', 4500);
+  try{ document.getElementById('fileInput').click(); }catch(e){}   // บางเบราว์เซอร์จะไม่เปิดถ้าไม่มีการแตะ
+}
+
+async function boot(){
+  try{
+    await DB.open();
+  }catch(err){
+    dbReady = false;
+    console.error(err);
+    toast('เปิดที่เก็บข้อมูลไม่สำเร็จ — ข้อมูลจะไม่ถูกบันทึกถาวร (ตรวจสอบว่าไม่ได้ใช้โหมดไม่ระบุตัวตน)', 6000);
+  }
+
+  if(dbReady){
+    try{
+      const m = await DB.migrate();
+      entries      = await DB.getAll('entries');
+      syncLastId();                                   // [v38]
+      pendingItems = (await DB.getAll('pending')).map(normalizePendingItem);
+      incomeCats   = await DB.kvGet('income_cats',  [...DEFAULT_INCOME_CATS]);
+      expenseCats  = await DB.kvGet('expense_cats', [...DEFAULT_EXPENSE_CATS]);
+      budgets      = await DB.kvGet('budgets', {});
+      await hydrateThumbs();
+      if(m.migrated) toast(`ย้ายข้อมูลเข้าที่เก็บใหม่แล้ว · ${m.stats.entries} รายการ · ${m.stats.images} รูป`, 5000);
+      DB.requestPersist().then(ok => { if(ok) renderStorageInfo(); });
+    }catch(err){
+      console.error('load failed', err);
+      writeLocked = true;   // [v25] ถ้าเขียนต่อ รายการว่างจะไปทับข้อมูลเดิมในเครื่อง
+      toast('โหลดข้อมูลไม่สำเร็จ — ระบบจะไม่บันทึกอะไรทับข้อมูลเดิม ลองปิดแล้วเปิดแอปใหม่ หรือกู้คืนจากไฟล์สำรอง', 9000);
+    }
+  }
+
+  refreshCatEditors();
+  updateCatList();
+  render();
+  renderPending();
+
+  // เรียกเสมอ แม้ DB มีปัญหา — รูปที่แชร์เข้ามาจะได้ไม่หาย
+  await loadSharedPhotos();
+  handleLaunchAction();
+}
+boot();
+</script>
+
+<script>
+/* ============================================================================
+ * SABUCHI OCR SUITE v3.0  —  รวมทุกชั้นไว้ในไฟล์เดียว
+ * ----------------------------------------------------------------------------
+ *  A. Amount module       : กู้จุดทศนิยมที่หาย (50.00 -> 5000)
+ *  B. Month matcher       : glyph-class (ต.ค. -> a.A. ไม่เพี้ยนเป็น ก.ค.)
+ *  C. Accuracy pack       : ชั้น 0 params / 1 preprocess / 2 two-pass / 3 voting
+ *  D. QR reader           : ชั้น 4 — กุญแจกันสลิปซ้ำ
+ *  E. Cloud OCR           : ชั้น 5 — fallback ปลายทาง
+ *  F. scanSlip()          : ตัวรวม เรียกครั้งเดียวได้ผลครบ
+ * ----------------------------------------------------------------------------
+ *  ต้องการจากหน้าเว็บ (ถ้าไม่มีจะใช้ fallback ภายใน):
+ *    normalizeOcrText, normalizeThaiText, normalizeDigits, matchDateFuzzy
+ * ========================================================================== */
+(function (G) {
+  'use strict';
+
+  const VERSION = '3.0';
+
+  /* ======================================================================== *
+   *  CONFIG — ปรับทุกอย่างได้จากตรงนี้จุดเดียว
+   * ======================================================================== */
+  const CFG = {
+    USE_PREPROCESS : true,
+    USE_TWO_PASS   : true,
+    USE_VOTING     : true,
+    USE_QR         : true,
+    TARGET_WIDTH   : 1280,     // [v26] เดิม 1600 — หน้าจอสลิปปกติกว้าง ~1080px ไม่ต้องขยายมาก
+    MAX_SCALE      : 2,        // [v26] เดิม 3
+    MAX_WIDTH      : 1600,     // [v26] รูปกว้างกว่านี้ (รูปถ่าย) ย่อลง — เดิมไม่เคยย่อ รูป 4000px ใช้เวลาเป็นสิบวินาที
+    MAX_LONG_SIDE  : 3200,     // [v26] ด้านยาวสุดที่ส่งเข้า OCR
+    MIN_WIDTH_WARN : 600,
+    CLIP_PCT       : 0.005,    // [v26] เดิม 0.02
+    VOTE_CONF_GATE : 72,
+    MAX_AMOUNT     : 10000000,
+    DEBUG          : true,
+  };
+
+  const CLOUD = {
+    enabled  : false,          // ★ เปิดเมื่อตั้ง proxy เสร็จ
+    endpoint : '/api/ocr',
+    timeoutMs: 20000,
+    maxSide  : 2400,
+  };
+
+  const log  = (...a) => CFG.DEBUG && console.log('[suite]', ...a);
+  const warn = (...a) => console.warn('[suite]', ...a);
+
+  /* ======================================================================== *
+   *  PART A — AMOUNT MODULE
+   * ======================================================================== */
+
+  const DEC_SEP  = '[.,\\u00B7\\u2022\\u2219]';
+  const TWO_DP_RE = /\d\s*[.,\u00B7\u2022\u2219]\s*\d{2}(?!\d)/;
+
+  const MONEY_RE = new RegExp(
+    '(?:฿|THB\\s*)?' +
+    '(\\d{1,3}(?:[,\\s\\u00A0]\\d{3})+|\\d+)' +
+    '(?:\\s*' + DEC_SEP + '\\s*(\\d{2})(?!\\d))?' +
+    '\\s*(?:บาท|baht|THB|฿)?', 'gi');
+
+  const AMOUNT_TIERS = [
+    { tier:0, score:100, re:/(จำนวนเงิน|จํานวนเงิน|ยอดเงิน|ยอดสุทธิ|ยอดชำระ|ยอดรวมสุทธิ|amount)/i },
+    { tier:1, score:78,  re:/(ยอดรวม|รวมทั้งสิ้น|รวมเงิน|สุทธิ|total|net\s*amount|grand)/i },
+    { tier:2, score:58,  re:/(ชำระ|โอน|จ่าย|รับเงิน|paid|pay|transfer)/i },
+  ];
+
+  const NEG_RE   = /(ค่าธรรมเนียม|ธรรมเนียม|fee|charge|คงเหลือ|ยอดคงเหลือ|balance|คะแนน|แต้ม|point|ภาษี|vat|ส่วนลด|discount|เลขที่|รหัส|ref|อ้างอิง|บัญชี|โทร|พร้อมเพย์|promptpay|ร้านค้า|ธุรกรรม|merchant)/i;
+  const IDTOK_RE = /\d[\dXx\*\-\s]{6,}/;
+  const MASK_RE  = /[Xx\*]{2,}/;
+  const DT_RE    = /(\d{1,2}\s*[:.]\s*\d{2}(?:\s*[:.]\s*\d{2})?)|((ม\.?ค|ก\.?พ|มี\.?ค|เม\.?ย|พ\.?ค|มิ\.?ย|ก\.?ค|ส\.?ค|ก\.?ย|ต\.?ค|พ\.?ย|ธ\.?ค)\.?)|(?:^|\D)(25\d{2}|20\d{2})(?:\D|$)/i;
+
+  function slipUsesTwoDecimals(lines) {
+    return lines.some(l => {
+      l = String(l);
+      if (NEG_RE.test(l)) return false;
+      const m = l.match(TWO_DP_RE);
+      if (!m) return false;
+      return !/^0+[.,\u00B7\u2022\u2219]00$/.test(m[0].replace(/\s/g,''));
+    });
+  }
+
+  function parseMoneyMatch(m, ctx) {
+    const raw = m[0], rawInt = m[1] || '', cents = m[2] || null;
+    const grouped = /[,\s\u00A0]/.test(rawInt);
+    const digits  = rawInt.replace(/[,\s\u00A0]/g, '');
+
+    if (cents !== null)
+      return { value:parseFloat(digits+'.'+cents), alt:null,
+               recovered:false, hasDecimal:true, grouped, raw };
+
+    const plain = parseFloat(digits);
+    if (grouped || !ctx.twoDp || digits.length < 3)
+      return { value:plain, alt:null, recovered:false, hasDecimal:false, grouped, raw };
+
+    const fixed = parseFloat(digits.slice(0,-2) + '.' + digits.slice(-2));
+    return { value:fixed, alt:plain, recovered:true, hasDecimal:false, grouped, raw };
+  }
+
+  const EMPTY_AMT = { value:null, raw:'', confidence:0, needsReview:true,
+                      alternatives:[], sourceLine:'', recovered:false, recoveredAlt:null };
+
+  function extractAmount(lines) {
+    if (!Array.isArray(lines) || !lines.length) return Object.assign({}, EMPTY_AMT);
+    const ctx = { twoDp: slipUsesTwoDecimals(lines) };
+    const cands = [];
+
+    lines.forEach((line, idx) => {
+      if (!line || !/\d/.test(line)) return;
+      const hasKw = AMOUNT_TIERS.some(t => t.re.test(line));
+      if (MASK_RE.test(line)  && !hasKw) return;
+      if (DT_RE.test(line)    && !hasKw) return;
+      if (IDTOK_RE.test(line) && !hasKw) return;
+
+      const negative = NEG_RE.test(line);
+      let base = 0, tier = 99;
+      for (const t of AMOUNT_TIERS)
+        if (t.re.test(line) && t.score > base) { base = t.score; tier = t.tier; }
+      if (base === 0) base = 22;
+
+      MONEY_RE.lastIndex = 0;
+      let m;
+      while ((m = MONEY_RE.exec(line)) !== null) {
+        if (m[0].replace(/\D/g,'') === '') { MONEY_RE.lastIndex++; continue; }
+        const p = parseMoneyMatch(m, ctx), v = p.value;
+        if (!isFinite(v) || v <= 0 || v >= CFG.MAX_AMOUNT) continue;
+
+        let sc = base;
+        if (/฿|บาท|baht|THB/i.test(p.raw)) sc += 10;
+        if (p.hasDecimal) sc += 12;
+        if (p.grouped)    sc += 8;
+        if (p.recovered)  sc -= 6;
+        if (negative)     sc -= 55;
+        sc -= Math.min(idx * 0.4, 8);
+
+        cands.push({ value:+v.toFixed(2), alt:p.alt, recovered:p.recovered,
+                     raw:p.raw.trim(), score:sc, tier, line, idx });
+      }
+    });
+
+    if (!cands.length) return Object.assign({}, EMPTY_AMT);
+    cands.sort((a,b) => b.score-a.score || a.tier-b.tier || b.value-a.value);
+
+    const best = cands[0];
+    const run  = cands.find(c => c.value !== best.value) || null;
+    const gap  = run ? best.score - run.score : 100;
+    const conf = Math.max(0, Math.min(100, Math.round(best.score)));
+
+    const alts = [];
+    if (best.recovered && best.alt != null) alts.push(+best.alt.toFixed(2));
+    for (const c of cands) {
+      if (alts.length >= 4) break;
+      if (c.value !== best.value && alts.indexOf(c.value) === -1) alts.push(c.value);
+    }
+
+    return { value:best.value, raw:best.raw, confidence:conf,
+             needsReview: best.recovered || conf < 45 || gap < 10,
+             alternatives:alts, sourceLine:best.line,
+             recovered:best.recovered,
+             recoveredAlt: best.alt != null ? +best.alt.toFixed(2) : null };
+  }
+
+  /* ======================================================================== *
+   *  PART B — MONTH MATCHER
+   * ======================================================================== */
+
+  const THAI_MONTHS = [
+    { num:1,  full:'มกราคม',     abbr:'ม.ค.',  sig:['M','C'],     en:['jan','january'] },
+    { num:2,  full:'กุมภาพันธ์', abbr:'ก.พ.',  sig:['K','P'],     en:['feb','february'] },
+    { num:3,  full:'มีนาคม',     abbr:'มี.ค.', sig:['M','i','C'], en:['mar','march'] },
+    { num:4,  full:'เมษายน',     abbr:'เม.ย.', sig:['e','M','Y'], en:['apr','april'] },
+    { num:5,  full:'พฤษภาคม',    abbr:'พ.ค.',  sig:['P','C'],     en:['may'] },
+    { num:6,  full:'มิถุนายน',   abbr:'มิ.ย.', sig:['M','i','Y'], en:['jun','june'] },
+    { num:7,  full:'กรกฎาคม',    abbr:'ก.ค.',  sig:['K','C'],     en:['jul','july'] },
+    { num:8,  full:'สิงหาคม',    abbr:'ส.ค.',  sig:['S','C'],     en:['aug','august'] },
+    { num:9,  full:'กันยายน',    abbr:'ก.ย.',  sig:['K','Y'],     en:['sep','sept','september'] },
+    { num:10, full:'ตุลาคม',     abbr:'ต.ค.',  sig:['C','C'],     en:['oct','october'] },
+    { num:11, full:'พฤศจิกายน',  abbr:'พ.ย.',  sig:['P','Y'],     en:['nov','november'] },
+    { num:12, full:'ธันวาคม',    abbr:'ธ.ค.',  sig:['T','C'],     en:['dec','december'] },
+  ];
+
+  // K=ก  C=ค/ด/ต  M=ม  P=พ  Y=ย  S=ส  T=ธ
+  const CHAR_CLASS = {
+    'ก':['K'],'ถ':['K'],'ภ':['K'],
+    'ค':['C'],'ด':['C'],'ต':['C'],'ฅ':['C'],'อ':['C'],
+    'ม':['M'], 'พ':['P'],'ฟ':['P'],'ผ':['P'], 'ย':['Y'],
+    'ส':['S'],'ล':['S'],'ซ':['S'], 'ธ':['T'],'ฐ':['T'],'ร':['T'],
+    'n':['K'],'N':['K'],'h':['K'],'ñ':['K'],'ŋ':['K'],'π':['K'],
+    'a':['C'],'A':['C'],'o':['C'],'O':['C'],'q':['C'],
+    'c':['C'],'C':['C'],'d':['C'],'D':['C'],'0':['C'],
+    'm':['M'],'M':['M'], 'w':['P'],'W':['P'],'v':['P'],
+    'y':['Y'],'Y':['Y'],'u':['Y'],'U':['Y'],'g':['Y'],
+    's':['S'],'S':['S'], 't':['T'],'T':['T'],
+  };
+
+  const E_MARK  = 'เแlLI';
+  const I_MARK  = '\u0E34\u0E35\u0E36\u0E37';
+  const JUNK_RE = /[\u0E38\u0E39\u0E47-\u0E4E\u0E3A\s.,\-_|/\\()\[\]{}*'"`^~!?:;0-9]/g;
+
+  const MONTH_ALIASES = {
+    'aa':10,'aä':10,'ad':10,'as':10,'ao':10,
+    'na':7,'nn':7, 'ng':9,'nu':9,'ny':9,
+    'wa':5,'wu':11, 'ua':1,'ma':1, 'aw':2,'nw':2,
+  };
+
+  function tokenSignature(token) {
+    const s = String(token||'').replace(JUNK_RE,'');
+    if (!s) return null;
+    const out = [];
+    for (const ch of s) {
+      if (E_MARK.indexOf(ch) >= 0) { out.push({marker:'e'}); continue; }
+      if (I_MARK.indexOf(ch) >= 0) { out.push({marker:'i'}); continue; }
+      const cls = CHAR_CLASS[ch];
+      if (cls) out.push({set:cls}); else return null;
+    }
+    return out.length ? out : null;
+  }
+
+  function sigMatches(tok, mon) {
+    if (tok.length !== mon.length) return false;
+    for (let i = 0; i < mon.length; i++) {
+      const t = tok[i], m = mon[i];
+      if (m === 'e' || m === 'i') { if (t.marker !== m) return false; }
+      else if (!t.set || t.set.indexOf(m) < 0) return false;
+    }
+    return true;
+  }
+
+  const stripMarks = a => a.filter(x => typeof x === 'string' ? (x!=='e'&&x!=='i') : !x.marker);
+
+  function lev(a,b){
+    const m=a.length,n=b.length; if(!m)return n; if(!n)return m;
+    let prev=Array.from({length:n+1},(_,j)=>j), cur=new Array(n+1);
+    for(let i=1;i<=m;i++){ cur[0]=i;
+      for(let j=1;j<=n;j++)
+        cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+      const t=prev; prev=cur; cur=t; }
+    return prev[n];
+  }
+
+  function matchMonthToken(token) {
+    const FAIL = { num:null, month:null, confidence:0, ambiguous:true,
+                   tier:9, method:'none', candidates:[], note:'' };
+    const raw = String(token||'').trim();
+    if (!raw) return FAIL;
+
+    const key  = raw.replace(JUNK_RE,'').toLowerCase();
+    const thai = raw.replace(/[^\u0E00-\u0E7F]/g,'');
+    const ok = (num, conf, method, note, cands) => ({
+      num, month:THAI_MONTHS[num-1], confidence:conf,
+      ambiguous: conf < 0.8, tier: conf>=0.95?1:conf>=0.8?2:3,
+      method, candidates: cands || [num], note: note || '' });
+
+    for (const M of THAI_MONTHS) {
+      if (thai === M.full || thai === M.abbr.replace(JUNK_RE,'')) return ok(M.num,1.0,'exact');
+      if (M.en.indexOf(key) >= 0) return ok(M.num,1.0,'exact-en');
+    }
+    for (const M of THAI_MONTHS) {
+      if (thai.length >= 3 && M.full.startsWith(thai)) return ok(M.num,0.92,'prefix-th');
+      if (key.length  >= 3 && M.en.some(e => e.startsWith(key)||key.startsWith(e)))
+        return ok(M.num,0.92,'prefix-en');
+    }
+    if (Object.prototype.hasOwnProperty.call(MONTH_ALIASES,key))
+      return ok(MONTH_ALIASES[key],0.95,'alias','จับคู่จากตาราง OCR ที่ยืนยันแล้ว');
+
+    const sig = tokenSignature(raw);
+    if (sig) {
+      let hits = THAI_MONTHS.filter(M=>sigMatches(sig,M.sig)).map(M=>M.num), relaxed=false;
+      if (!hits.length) {
+        const bare = sig.filter(x=>!x.marker);
+        hits = THAI_MONTHS.filter(M=>sigMatches(bare,stripMarks(M.sig))).map(M=>M.num);
+        relaxed = true;
+      }
+      if (hits.length === 1) {
+        const pure = /^[\u0E00-\u0E7F.\s]+$/.test(raw);
+        return ok(hits[0], pure?0.93:(relaxed?0.72:0.84), 'glyph',
+          pure?'':'กู้จากรูปอักษรที่ OCR อ่านเพี้ยน — ควรตรวจสอบ', hits);
+      }
+      if (hits.length > 1)
+        return { num:hits[0], month:THAI_MONTHS[hits[0]-1], confidence:0.45,
+                 ambiguous:true, tier:3, method:'glyph-ambiguous', candidates:hits,
+                 note:'เป็นไปได้หลายเดือน: '+hits.map(n=>THAI_MONTHS[n-1].abbr).join(' / ') };
+    }
+
+    const cand = thai.length>=3 ? thai : (key.length>=3 ? key : '');
+    if (!cand) return Object.assign({},FAIL,{note:'token สั้นเกินไป ไม่ยอมเดาแบบ fuzzy'});
+
+    const maxD = cand.length>=5 ? 2 : 1;
+    let best=null, second=null;
+    for (const M of THAI_MONTHS) {
+      for (const p of [M.full, M.abbr.replace(JUNK_RE,'')].concat(M.en)) {
+        if (Math.abs(p.length-cand.length) > maxD) continue;
+        const d = lev(cand, p.toLowerCase());
+        if (d > maxD) continue;
+        const sc = 1 - d/Math.max(cand.length,p.length);
+        if (!best || sc > best.sc) { second = best; best = {num:M.num, sc}; }
+        else if ((!second || sc > second.sc) && M.num !== best.num) second = {num:M.num, sc};
+      }
+    }
+    if (!best) return Object.assign({},FAIL,{note:'ไม่พบเดือนที่ใกล้เคียงพอ'});
+
+    const close = second && (best.sc-second.sc) < 0.12 && second.num !== best.num;
+    return { num:best.num, month:THAI_MONTHS[best.num-1],
+             confidence: close ? Math.min(best.sc,0.55) : best.sc*0.9,
+             ambiguous: !!close, tier:3, method:'fuzzy',
+             candidates: close ? [best.num, second.num] : [best.num],
+             note: close ? 'ใกล้เคียงกับ '+THAI_MONTHS[second.num-1].abbr+' ด้วย' : 'จับคู่แบบประมาณ' };
+  }
+
+  function fuzzyMonthMatch(token) {
+    const r = matchMonthToken(token);
+    G.__lastMonthMatch = r;
+    return r.num ? r : null;
+  }
+
+  /* ======================================================================== *
+   *  PART C — ACCURACY PACK (ชั้น 0,1,2,3)
+   * ======================================================================== */
+
+  const PSM_BLOCK = '6', PSM_LINE = '7';
+  const WL_AMOUNT = '0123456789.,';
+  const WL_DATE   = '0123456789.-/ กพคมยสธิีเ';
+
+  async function setParams(worker, obj) {
+    try { await worker.setParameters(obj); return true; }
+    catch (e) { warn('setParameters ล้มเหลว', e); return false; }
+  }
+
+  async function setBaseParams(worker) {
+    return setParams(worker, {
+      preserve_interword_spaces : '1',     // ★ ชั้น 0 หัวใจ
+      tessedit_pageseg_mode     : PSM_BLOCK,
+      tessedit_do_invert        : '0',
+      tessedit_char_whitelist   : '',
+      classify_bln_numeric_mode : '0',
+    });
+  }
+
+  async function toDrawable(src) {
+    if (src && src.getContext) return src;
+    if (typeof ImageBitmap !== 'undefined' && src instanceof ImageBitmap) return src;
+    return await createImageBitmap(src, { imageOrientation:'from-image' });
+  }
+
+  function inspectSource(img) {
+    const w = img.width||0, h = img.height||0, notes = [];
+    if (w < CFG.MIN_WIDTH_WARN)
+      notes.push('ภาพความละเอียดต่ำ ('+w+'px) — แนะนำให้แชร์ไฟล์ต้นฉบับจากแอปธนาคาร แทนการส่งต่อผ่านแชท');
+    if (w > 0 && h/w > 4.5) notes.push('ภาพสูงผิดปกติ อาจเป็นภาพต่อหลายใบ');
+    return { w, h, notes, lowRes: w < CFG.MIN_WIDTH_WARN };
+  }
+
+  /* [v26] ช่วงคอนทราสต์ที่จะยืด — แก้บั๊กเดิม: สลิปพื้นขาวที่ตัวอักษรมีไม่ถึง 2% ของพิกเซล
+     ทำให้ lo = 255 (ขอบ "มืด" ที่ตัดทิ้งกินตัวอักษรทั้งหมด) แล้วภาพกลายเป็นขาวล้วน → OCR อ่านอะไรไม่ได้ */
+  function stretchRange(hist, n) {
+    const cut = n*CFG.CLIP_PCT;
+    let lo=0, hi=255, acc=0;
+    for (let i=0;i<256;i++){ acc+=hist[i]; if(acc>cut){lo=i;break;} }
+    acc=0;
+    for (let i=255;i>=0;i--){ acc+=hist[i]; if(acc>cut){hi=i;break;} }
+    if (hi-lo < 64) {                                   // ตัดแล้วช่วงแคบเกินไป → ใช้ค่าต่ำสุด/สูงสุดจริงในภาพ
+      lo=0; while (lo<255 && !hist[lo]) lo++;
+      hi=255; while (hi>0 && !hist[hi]) hi--;
+    }
+    if (hi-lo < 16) { lo=0; hi=255; }                   // ภาพเรียบสนิท ไม่ยืด
+    return { lo, hi };
+  }
+
+  async function preprocessForOCR(src, opts) {
+    const o = opts || {};
+    const img = await toDrawable(src);
+    const sw = img.width, sh = img.height;
+    // [v26] ขยายเฉพาะรูปเล็ก, ย่อรูปใหญ่ (เดิมขยายอย่างเดียว) — สั่ง targetW เองได้ถ้าต้องการขนาดเฉพาะ
+    let scale;
+    if (o.targetW) scale = Math.min(CFG.MAX_SCALE, o.targetW/sw);
+    else if (sw > CFG.MAX_WIDTH) scale = CFG.MAX_WIDTH/sw;
+    else scale = Math.min(CFG.MAX_SCALE, Math.max(1, CFG.TARGET_WIDTH/sw));
+    scale = Math.min(scale, CFG.MAX_LONG_SIDE/Math.max(sw, sh));
+    const w = Math.max(1, Math.round(sw*scale)), h = Math.max(1, Math.round(sh*scale));
+
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d', { willReadFrequently:true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, w, h);
+
+    try {
+      const d0 = ctx.getImageData(0,0,w,h), d = d0.data, n = w*h;
+      const gray = new Uint8ClampedArray(n), hist = new Uint32Array(256);
+      for (let i=0,p=0; p<n; i+=4,p++) {
+        const g = (d[i]*0.299 + d[i+1]*0.587 + d[i+2]*0.114)|0;
+        gray[p] = g; hist[g]++;
+      }
+      const { lo, hi } = stretchRange(hist, n);
+      let acc = 0;
+      const span = Math.max(1, hi-lo);
+      // [v26] สลิปโหมดมืด (พื้นเข้ม ตัวอักษรอ่อน): ตั้งค่า tessedit_do_invert=0 ไว้ ทำให้อ่านไม่ได้เลย → กลับสีให้เองก่อนส่ง
+      let med = 0; acc = 0;
+      for (let i=0;i<256;i++){ acc+=hist[i]; if(acc>=n/2){ med=i; break; } }
+      const doInvert = (o.invert != null) ? !!o.invert : ((med-lo)/span < 0.42);
+      for (let i=0,p=0; p<n; i+=4,p++) {
+        let v = Math.max(0, Math.min(255, ((gray[p]-lo)/span)*255));
+        if (doInvert) v = 255 - v;
+        d[i]=d[i+1]=d[i+2]=v; d[i+3]=255;
+      }
+      ctx.putImageData(d0, 0, 0);
+    } catch (e) { warn('contrast stretch ข้าม (canvas tainted?)', e); }
+
+    log('preprocess', sw+'x'+sh, '->', w+'x'+h, 'scale', scale.toFixed(2));
+    return { canvas:cv, scale, srcW:sw, srcH:sh };
+  }
+
+  function collectLines(data) {
+    const out = [];
+    const push = l => l && l.bbox && out.push({ text:l.text||'', bbox:l.bbox, conf:l.confidence });
+    if (Array.isArray(data.blocks) && data.blocks.length)
+      data.blocks.forEach(b => (b.paragraphs||[]).forEach(p => (p.lines||[]).forEach(push)));
+    if (!out.length && Array.isArray(data.lines)) data.lines.forEach(push);
+    return out;
+  }
+
+  function findBand(lines, re, imgW, imgH) {
+    const cand = lines.filter(l => re.test(String(l.text).replace(/\s+/g,'')));
+    const hit = cand.find(l => /\d/.test(l.text)) || cand[0];   // [v26] ชอบบรรทัดที่มีตัวเลข (ป้าย "จำนวน" ที่ไม่มียอดข้างๆ ไม่ใช่แถบที่ต้องการ)
+    if (!hit) return null;
+    const b = hit.bbox, lh = Math.max(8, b.y1-b.y0), pad = Math.round(lh*0.5);
+    const top = Math.max(0, b.y0-pad);
+    const height = Math.min(imgH-top, lh+pad*2);
+    return height < 8 ? null : { left:0, top, width:imgW, height, lh };
+  }
+
+  async function runPassOne(cv, worker) {
+    await setBaseParams(worker);
+    try { return (await worker.recognize(cv, {}, { text:true, blocks:true })).data; }
+    catch (e) { return (await worker.recognize(cv)).data; }
+  }
+
+  async function runBandPass(cv, worker, band, wl, numMode) {
+    if (!band) return '';
+    try {
+      await setParams(worker, {
+        tessedit_pageseg_mode:PSM_LINE, tessedit_char_whitelist:wl,
+        classify_bln_numeric_mode:numMode, preserve_interword_spaces:'1' });
+      // [v26] ขอเฉพาะ text (v5 ค่าเริ่มต้นสร้าง hocr/tsv/blocks ด้วย เสียเวลาโดยไม่ได้ใช้)
+      const r = await worker.recognize(cv, { rectangle:{ left:band.left, top:band.top, width:band.width, height:band.height } }, { text:true });
+      return (r.data.text || '').trim();
+    } catch (e) { warn('band pass ล้มเหลว', e); return ''; }
+  }
+
+  async function runOnce(cv, worker) {
+    const data = await runPassOne(cv, worker);
+    const res = { rawText:data.text||'', meanConf:data.confidence||0,
+                  amountText:'', dateText:'', bands:{}, twoPassUsed:false };
+    if (!CFG.USE_TWO_PASS) return res;
+
+    const lines = collectLines(data);
+    if (!lines.length) { log('ไม่พบ bbox — ข้าม 2nd pass'); return res; }
+
+    const W = cv.width, H = cv.height;
+    const amtBand  = findBand(lines, /จำนวน|จํานวน|ยอดเงิน|ยอดสุทธิ|amount/i, W, H);
+    const dateBand = findBand(lines, /วันที่|ทำรายการ|ทํารายการ|date/i, W, H);
+    res.bands = { amt: !!amtBand, date: !!dateBand };
+    res._rects = { amt: amtBand, date: dateBand };          // [v26] เก็บพิกัดแถบไว้ให้ voting ตัดซ้ำ
+
+    res.amountText  = await runBandPass(cv, worker, amtBand,  WL_AMOUNT, '1');
+    res.dateText    = await runBandPass(cv, worker, dateBand, WL_DATE,   '0');
+    res.twoPassUsed = !!(amtBand || dateBand);
+
+    await setBaseParams(worker);
+    log('pass2 amount =', JSON.stringify(res.amountText), '| date =', JSON.stringify(res.dateText));
+    return res;
+  }
+
+  function amountFromPass2(txt) {
+    if (!txt) return null;
+    const s = String(txt).replace(/[^\d.,\s]/g,' ').replace(/\s+/g,' ').trim();
+    // [v26] เอา "ตัวสุดท้าย" ที่มีทศนิยม 2 หลัก (ป้ายด้านซ้ายแถบมักถูกอ่านเป็นเลขขยะอยู่ก่อนหน้า)
+    // และยอมให้มีเลขขยะ 1 ตัวติดท้าย ("บาท" ที่ถูกบังคับเป็นตัวเลข เช่น 1,250.001 → 1,250.00)
+    const re = /(\d{1,3}(?:,\d{3})+|\d+)[.,](\d{2})(?:\d(?=\s|$))?(?!\d)/g;
+    let m, last = null;
+    while ((m = re.exec(s))) last = m;
+    if (last) return { value:parseFloat(last[1].replace(/,/g,'')+'.'+last[2]), sure:true };
+    let m2, last2 = null;
+    const re2 = /(\d+)\s+(\d{2})(?!\d)/g;                  // "50 00" = จุดหาย
+    while ((m2 = re2.exec(s))) last2 = m2;
+    if (last2) return { value:parseFloat(last2[1]+'.'+last2[2]), sure:true };
+    const all = s.match(/\d+/g);
+    return all ? { value:parseFloat(all[all.length-1]), sure:false } : null;
+  }
+
+  function shouldEscalate(res) {
+    if (!CFG.USE_VOTING) return false;
+    const a = amountFromPass2(res.amountText);
+    if (!a || !a.sure) return true;
+    if (!res.dateText) return true;
+    // [v26] ถ้าอ่านทั้งใบกับอ่านแถบ "จำนวน" ได้ยอดตรงกัน (สองทางอิสระ) ไม่ต้องโหวตต่อ — เดิมโหวตแทบทุกใบเพราะ conf ของภาษาไทยต่ำ
+    try {
+      const fa = extractAmount(normalizePipeline(res.rawText).split('\n'));
+      if (fa && fa.value != null && !fa.needsReview && Math.abs(fa.value - a.value) < 0.004) return false;
+    } catch (e) {}
+    return true;                                    // อ่านสองทางไม่ตรงกัน / ยอดทั้งใบไม่ชัด → โหวตต่อ
+  }
+
+  /* [v26] ตัดแถบ (พิกัดอยู่บนภาพที่ย่อ/ขยายแล้ว → แปลงกลับเป็นพิกัดภาพต้นฉบับ) แล้วขยายให้ตัวอักษรสูง lhPx พิกเซล
+     ตัดจากภาพต้นฉบับโดยตรง ได้รายละเอียดจริง ไม่ใช่ภาพที่ถูกขยายซ้ำ */
+  function cropBandCanvas(img, rect, scale, lhPx, binarize) {
+    const sx = Math.max(0, rect.left/scale), sy = Math.max(0, rect.top/scale);
+    const sw = Math.min(img.width - sx,  rect.width/scale);
+    const sh = Math.min(img.height - sy, rect.height/scale);
+    if (sw < 8 || sh < 4) return null;
+    const k  = (lhPx*2) / sh;                              // แถบสูง ≈ 2 เท่าของบรรทัด (มี pad บนล่างอย่างละครึ่งบรรทัด)
+    const w  = Math.max(1, Math.round(sw*k)), h = Math.max(1, Math.round(sh*k));
+    const PAD = 16, cv = document.createElement('canvas');
+    cv.width = w + PAD*2; cv.height = h + PAD*2;
+    const ctx = cv.getContext('2d', { willReadFrequently:true });
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, sw, sh, PAD, PAD, w, h);
+    try {
+      const d0 = ctx.getImageData(0,0,cv.width,cv.height), d = d0.data, n = cv.width*cv.height;
+      const gray = new Uint8ClampedArray(n), hist = new Uint32Array(256);
+      for (let i=0,p=0; p<n; i+=4,p++) { const g=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114)|0; gray[p]=g; hist[g]++; }
+      const { lo, hi } = stretchRange(hist, n);
+      let acc = 0;
+      const span = Math.max(1, hi-lo);
+      let med=0; acc=0; for (let i=0;i<256;i++){ acc+=hist[i]; if(acc>=n/2){ med=i; break; } }
+      const inv = (med-lo)/span < 0.42;
+      let thr = -1;
+      if (binarize) {                                       // Otsu
+        const h2 = new Uint32Array(256);
+        for (let p=0;p<n;p++){ let v=Math.max(0,Math.min(255,((gray[p]-lo)/span)*255)); if(inv)v=255-v; h2[v|0]++; }
+        let sum=0; for(let i=0;i<256;i++) sum+=i*h2[i];
+        let wB=0,sB=0,best=-1; thr=128;
+        for(let i=0;i<256;i++){ wB+=h2[i]; if(!wB) continue; const wF=n-wB; if(!wF) break; sB+=i*h2[i];
+          const mB=sB/wB, mF=(sum-sB)/wF, bv=wB*wF*(mB-mF)*(mB-mF); if(bv>best){best=bv;thr=i;} }
+      }
+      for (let i=0,p=0; p<n; i+=4,p++) {
+        let v = Math.max(0, Math.min(255, ((gray[p]-lo)/span)*255));
+        if (inv) v = 255 - v;
+        if (thr >= 0) v = v > thr ? 255 : 0;
+        d[i]=d[i+1]=d[i+2]=v; d[i+3]=255;
+      }
+      ctx.putImageData(d0, 0, 0);
+    } catch (e) { warn('crop band ข้ามการปรับคอนทราสต์', e); }
+    return cv;
+  }
+
+  /* [v26] โหวตเฉพาะ "แถบ" จำนวนเงิน/วันที่ ที่เจอในรอบแรก (ภาพเล็กๆ อ่านเร็วกว่าทั้งใบหลายเท่า)
+     เดิมโหวตด้วยการอ่านทั้งใบซ้ำ 3 รอบ ต่างขนาด/กลับสี — ช้า และยอดที่ได้ก็ยังมาจากแถบเดิมอยู่ดี */
+  async function voteRound(src, worker, first, scale) {
+    const amtVotes = new Map(), dateVotes = new Map();
+    const bump = (m,k) => k && m.set(k, (m.get(k)||0)+1);
+    const dkey = t => (t||'').replace(/\s+/g,'');
+
+    const a0 = amountFromPass2(first.amountText);
+    if (a0 && a0.sure) bump(amtVotes, a0.value.toFixed(2));
+    bump(dateVotes, dkey(first.dateText));
+
+    const runs = [first];
+    let reads = 1, dateReads = 1;
+    const dateTexts = [first.dateText];
+    const rects = first._rects || {};
+    const sc = scale || 1;
+
+    if (rects.amt) {
+      for (const v of [{lh:56}, {lh:84}, {lh:64, bin:true}]) {
+        try {
+          const cv = cropBandCanvas(src, rects.amt, sc, v.lh, v.bin);
+          if (!cv) continue;
+          const t = await runBandPass(cv, worker, { left:0, top:0, width:cv.width, height:cv.height }, WL_AMOUNT, '1');
+          reads++;
+          const a = amountFromPass2(t);
+          if (a && a.sure) bump(amtVotes, a.value.toFixed(2));
+        } catch (e) { warn('amount variant ล้มเหลว', v, e); }
+      }
+    }
+    if (rects.date) {
+      for (const v of [{lh:56}, {lh:84}]) {
+        try {
+          const cv = cropBandCanvas(src, rects.date, sc, v.lh, false);
+          if (!cv) continue;
+          const t = await runBandPass(cv, worker, { left:0, top:0, width:cv.width, height:cv.height }, WL_DATE, '0');
+          dateReads++; dateTexts.push(t); bump(dateVotes, dkey(t));
+        } catch (e) { warn('date variant ล้มเหลว', v, e); }
+      }
+    }
+    await setBaseParams(worker);
+
+    // ไม่เจอแถบเลย (อ่านป้ายไม่ออก) → อ่านทั้งใบซ้ำอีกรอบเดียวที่ขนาดใหญ่ขึ้น (เดิม 3 รอบ)
+    if (!rects.amt && !rects.date) {
+      try {
+        const pre = await preprocessForOCR(src, { targetW:1800 });
+        const r = await runOnce(pre.canvas, worker);
+        runs.push(r); reads++; dateReads++;
+        const a = amountFromPass2(r.amountText);
+        if (a && a.sure) bump(amtVotes, a.value.toFixed(2));
+        dateTexts.push(r.dateText); bump(dateVotes, dkey(r.dateText));
+      } catch (e) { warn('full-page variant ล้มเหลว', e); }
+    }
+
+    const rank = m => [...m.entries()].sort((x,y)=>y[1]-x[1]);
+    const aR = rank(amtVotes), dR = rank(dateVotes);
+    const out = { rounds:reads, amount:null, amountAgree:0, dateText:first.dateText };
+
+    if (aR.length) { out.amount = parseFloat(aR[0][0]); out.amountAgree = aR[0][1]/reads; }
+    if (dR.length && dR[0][0]) {
+      const b = dateTexts.find(t => dkey(t) === dR[0][0]);
+      if (b) out.dateText = b;
+    }
+    out.bestRaw = runs.slice().sort((x,y)=>(y.meanConf||0)-(x.meanConf||0))[0].rawText;
+    log('vote', reads, 'reads -> amount', out.amount, 'agree', (out.amountAgree*100).toFixed(0)+'%');
+    return out;
+  }
+
+  async function ocrSmart(src, worker) {
+    const img  = await toDrawable(src);
+    const insp = inspectSource(img);
+    const pre  = CFG.USE_PREPROCESS ? await preprocessForOCR(img, {})
+                                    : { canvas:null, scale:1 };
+    const cv    = pre.canvas || img;
+    const first = await runOnce(cv, worker);
+
+    const res = Object.assign({}, first, {
+      lowRes:insp.lowRes, srcW:insp.w, srcH:insp.h,
+      notes:insp.notes, voted:null, engine:'tesseract', canvas:cv });
+
+    if (shouldEscalate(first)) {
+      try {
+        res.voted = await voteRound(img, worker, first, pre.scale);
+        if (res.voted.bestRaw)  res.rawText  = res.voted.bestRaw;
+        if (res.voted.dateText) res.dateText = res.voted.dateText;
+      } catch (e) { warn('voting ล้มเหลว — ใช้ผลรอบแรก', e); }
+    }
+    return res;
+  }
+
+  /* ======================================================================== *
+   *  PART D — QR READER (ชั้น 4)
+   * ======================================================================== */
+
+  const JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  let jsqrP = null;
+
+  function loadJsQR() {
+    if (G.jsQR) return Promise.resolve(G.jsQR);
+    if (jsqrP) return jsqrP;
+    jsqrP = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = JSQR_URL; s.async = true;
+      s.onload = () => res(G.jsQR);
+      s.onerror = () => rej(new Error('โหลด jsQR ไม่สำเร็จ'));
+      document.head.appendChild(s);
+    }).catch(e => { jsqrP = null; throw e; });
+    return jsqrP;
+  }
+
+  function parseEMV(s) {
+    const out = {};
+    if (!s) return out;
+    for (let i=0; i+4<=s.length;) {
+      const tag = s.slice(i,i+2), len = parseInt(s.slice(i+2,i+4),10);
+      if (!Number.isFinite(len) || len < 0) break;
+      out[tag] = s.slice(i+4, i+4+len);
+      i += 4 + len;
+    }
+    return out;
+  }
+
+  function shortHash(str) {
+    let h = 0x811c9dc5;
+    for (let i=0;i<str.length;i++) {
+      h ^= str.charCodeAt(i);
+      h = (h + ((h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24))) >>> 0;
+    }
+    return h.toString(36);
+  }
+
+  function cropTop(img, pct) {
+    const h = Math.round(img.height * (pct||0.35));
+    const cv = document.createElement('canvas');
+    cv.width = img.width; cv.height = h;
+    cv.getContext('2d').drawImage(img, 0,0, img.width,h, 0,0, img.width,h);
+    return cv;
+  }
+
+  async function detectOn(target) {
+    if ('BarcodeDetector' in G) {
+      try {
+        const det = new G.BarcodeDetector({ formats:['qr_code'] });
+        const codes = await det.detect(target);
+        if (codes && codes.length) return codes[0].rawValue;
+      } catch (e) {}
+    }
+    try {
+      const jsQR = await loadJsQR();
+      let cv = target;
+      if (!target.getContext) {
+        cv = document.createElement('canvas');
+        cv.width = target.width; cv.height = target.height;
+        cv.getContext('2d').drawImage(target, 0, 0);
+      }
+      // [v26] jsQR ช้าตามจำนวนพิกเซล (attemptBoth = อ่านสองรอบ) — ย่อให้ด้านยาวไม่เกิน 1000px (QR บนสลิปใหญ่พอ)
+      const big = Math.max(cv.width, cv.height);
+      if (big > 1000) {
+        const k = 1000/big, c2 = document.createElement('canvas');
+        c2.width = Math.max(1, Math.round(cv.width*k)); c2.height = Math.max(1, Math.round(cv.height*k));
+        c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height);
+        cv = c2;
+      }
+      const ctx = cv.getContext('2d', { willReadFrequently:true });
+      const d = ctx.getImageData(0,0,cv.width,cv.height);
+      const r = jsQR(d.data, d.width, d.height, { inversionAttempts:'attemptBoth' });
+      return r ? r.data : null;
+    } catch (e) { return null; }
+  }
+
+  async function readSlipQR(src) {
+    if (!CFG.USE_QR) return null;
+    let img;
+    try { img = (src && src.getContext) ? src
+               : await createImageBitmap(src, { imageOrientation:'from-image' }); }
+    catch (e) { return null; }
+
+    let raw = await detectOn(cropTop(img, 0.35)), source = 'top-crop';
+    if (!raw) { raw = await detectOn(img); source = 'full'; }
+    if (!raw) return null;
+
+    const key = 'qr:' + shortHash(raw);
+    log('[qr] พบ ('+source+') len='+raw.length+' key='+key);
+    return { raw, tlv:parseEMV(raw), key, source };
+  }
+
+  /* ======================================================================== *
+   *  PART E — CLOUD OCR (ชั้น 5)
+   * ======================================================================== */
+
+  async function blobFromCanvas(cv, maxSide) {
+    let out = cv;
+    const m = Math.max(cv.width, cv.height);
+    if (m > maxSide) {
+      const s = maxSide/m, c2 = document.createElement('canvas');
+      c2.width = Math.round(cv.width*s); c2.height = Math.round(cv.height*s);
+      c2.getContext('2d').drawImage(cv, 0,0, c2.width, c2.height);
+      out = c2;
+    }
+    return new Promise(res => out.toBlob(res, 'image/png'));
+  }
+
+  async function cloudOcr(target) {
+    if (!CLOUD.enabled) { warn('cloud OCR ปิดอยู่ — ตั้ง SABUCHI_OCR.CLOUD.enabled = true'); return null; }
+    const blob = (target && target.getContext)
+      ? await blobFromCanvas(target, CLOUD.maxSide) : target;
+    const fd = new FormData();
+    fd.append('file', blob, 'slip.png');
+
+    const ac = new AbortController();
+    const t  = setTimeout(() => ac.abort(), CLOUD.timeoutMs);
+    try {
+      const r = await fetch(CLOUD.endpoint, { method:'POST', body:fd, signal:ac.signal });
+      if (!r.ok) throw new Error('HTTP '+r.status);
+      const j = await r.json();
+      return { text:j.text||'', engine:j.engine||'cloud' };
+    } catch (e) { warn('cloud OCR ล้มเหลว', e); return null; }
+    finally { clearTimeout(t); }
+  }
+
+  /* ======================================================================== *
+   *  PART F — scanSlip()  ตัวรวมทุกชั้น
+   * ======================================================================== */
+
+  const MONEY_LINE_RE = /(จำนวน|จํานวน|ยอด|ธรรมเนียม|บาท|amount|fee)/i;
+  const CHAR_SPACED_RE = /\d(?: \d){3,}/;      // "5 0 . 0 0" — ปล่อยให้ collapse จัดการ
+
+  /** กู้ "50 00" -> "50.00" บน raw text ก่อนส่งเข้า normalize ของหน้าเว็บ */
+  function rescueSpacedCents(text) {
+    return String(text||'').split('\n').map(line => {
+      if (!MONEY_LINE_RE.test(line))        return line;
+      if (/\d[.,]\d{2}(?!\d)/.test(line))   return line;
+      if (CHAR_SPACED_RE.test(line))        return line;
+      return line.replace(/(\d{1,3}(?:,\d{3})*|\d+)[ \u00A0]+(\d{2})(?!\d)/g, '$1.$2');
+    }).join('\n');
+  }
+
+  function normalizePipeline(raw) {
+    let t = rescueSpacedCents(raw);                       // ★ ต้องมาก่อนเสมอ
+    if (typeof G.normalizeDigits   === 'function') t = G.normalizeDigits(t);
+    if (typeof G.normalizeThaiText === 'function') t = G.normalizeThaiText(t);
+    if (typeof G.normalizeOcrText  === 'function') t = G.normalizeOcrText(t);
+    return t;
+  }
+
+  function resolveDate(ocrRes, text) {
+    if (typeof G.matchDateFuzzy !== 'function') return {};
+    let d = null;
+    if (ocrRes && ocrRes.dateText) d = G.matchDateFuzzy(ocrRes.dateText);
+    if (!d || !d.iso)              d = G.matchDateFuzzy(text);
+    return d || {};
+  }
+
+  /**
+   * อ่านสลิปครบทุกชั้นในครั้งเดียว
+   * @param {HTMLCanvasElement|Blob|File} source
+   * @param {object} worker  Tesseract worker
+   * @returns {Promise<object>} ผลพร้อม assign เข้า item
+   */
+  async function scanSlip(source, worker) {
+    const out = {
+      ok:false, engine:'tesseract', ocrText:'', warnings:[],
+      amount:null, amountConfidence:0, amountNeedsReview:true,
+      amountAlternatives:[], amountSourceLine:'',
+      amountRecovered:false, amountRecoveredAlt:null,
+      date:null, dateConfidence:0, dateNeedsReview:true,
+      monthCandidates:[], monthToken:'', dateNote:'',
+      qrRaw:null, qrKey:null, dedupeKey:null,
+      meanConf:0, voted:null, canDeepScan:CLOUD.enabled,
+    };
+
+    /* ---- ชั้น 4: QR ---- */
+    try {
+      const qr = await readSlipQR(source);
+      if (qr) { out.qrRaw = qr.raw; out.qrKey = qr.key; out.dedupeKey = qr.key; }
+    } catch (e) {}
+
+    /* ---- ชั้น 0-3: OCR ---- */
+    let ocrRes = null, raw = '';
+    try {
+      ocrRes = await ocrSmart(source, worker);
+      raw = ocrRes.rawText;
+      out.meanConf = ocrRes.meanConf;
+      out.voted    = ocrRes.voted;
+      Object.defineProperty(out,'canvas',{value:ocrRes.canvas,enumerable:false,writable:true,configurable:true});
+      out.warnings = out.warnings.concat(ocrRes.notes || []);
+    } catch (e) {
+      warn('ตกกลับ single-pass', e);
+      try { raw = (await worker.recognize(source)).data.text || ''; }
+      catch (e2) { warn('OCR ล้มเหลวทั้งหมด', e2); return out; }
+    }
+
+    const text  = normalizePipeline(raw);
+    const lines = text.split('\n');
+    out.ocrText = text;
+    out.ok = !!text;
+
+    /* ---- ยอดเงิน: ตาข่ายท้าย ---- */
+    const a = extractAmount(lines) || {};
+    out.amount             = a.value != null ? a.value : null;
+    out.amountConfidence   = a.confidence || 0;
+    out.amountNeedsReview  = !a.value || !!a.needsReview;
+    out.amountAlternatives = a.alternatives || [];
+    out.amountSourceLine   = a.sourceLine || '';
+    out.amountRecovered    = !!a.recovered;
+    out.amountRecoveredAlt = a.recoveredAlt != null ? a.recoveredAlt : null;
+
+    /* ---- ยอดเงิน: ชั้น 3 > ชั้น 2 > ตาข่าย ---- */
+    if (ocrRes) {
+      const vote = ocrRes.voted;
+      const p2   = amountFromPass2(ocrRes.amountText);
+
+      if (vote && vote.amount != null && vote.amountAgree >= 0.5) {
+        if (out.amount != null && Math.abs(out.amount - vote.amount) > 0.004)
+          out.amountAlternatives = [out.amount].concat(out.amountAlternatives).slice(0,4);
+        out.amount            = +vote.amount.toFixed(2);
+        out.amountConfidence  = Math.round(90 + vote.amountAgree*9);
+        out.amountNeedsReview = vote.amountAgree < 0.75;
+        out.amountRecovered   = false;
+        out.amountSourceLine  = 'vote '+Math.round(vote.amountAgree*100)+'% จาก '+vote.rounds+' รอบ';
+      }
+      else if (p2 && p2.sure && p2.value > 0 && p2.value < CFG.MAX_AMOUNT) {
+        if (out.amount != null && Math.abs(out.amount - p2.value) > 0.004)
+          out.amountAlternatives = [out.amount].concat(out.amountAlternatives).slice(0,4);
+        out.amount            = +p2.value.toFixed(2);
+        out.amountConfidence  = 96;
+        out.amountNeedsReview = false;
+        out.amountRecovered   = false;
+        out.amountSourceLine  = 'pass2: '+ocrRes.amountText;
+      }
+    }
+
+    /* ---- วันที่ ---- */
+    const d = resolveDate(ocrRes, text);
+    out.date            = d.iso || null;
+    out.dateConfidence  = d.confidence || 0;
+    out.dateNeedsReview = !d.iso || !!d.needsReview;
+    out.monthCandidates = d.monthCandidates || [];
+    out.monthToken      = d.monthToken || '';
+    out.dateNote        = d.note || '';
+
+    /* ---- กุญแจกันซ้ำสำรอง (ถ้าไม่มี QR) ---- */
+    if (!out.dedupeKey && out.amount != null && out.date)
+      out.dedupeKey = 'ad:' + out.date + ':' + out.amount.toFixed(2);
+
+    return out;
+  }
+
+  /** ชั้น 5 — อ่านซ้ำแบบละเอียด แล้วคืนผลชุดเดียวกับ scanSlip */
+  async function deepScan(canvasOrBlob) {
+    const r = await cloudOcr(canvasOrBlob);
+    if (!r) return null;
+    const text  = normalizePipeline(r.text);
+    const lines = text.split('\n');
+    const a = extractAmount(lines) || {};
+    const d = (typeof G.matchDateFuzzy === 'function') ? (G.matchDateFuzzy(text)||{}) : {};
+    return {
+      engine:r.engine, ocrText:text,
+      amount: a.value != null ? a.value : null,
+      amountConfidence: a.value ? 97 : 0,
+      amountNeedsReview: !a.value || !!a.needsReview,
+      amountAlternatives: a.alternatives || [],
+      amountRecovered: !!a.recovered,
+      amountRecoveredAlt: a.recoveredAlt != null ? a.recoveredAlt : null,
+      date:d.iso||null, dateConfidence:d.confidence||0,
+      dateNeedsReview: !d.iso || !!d.needsReview,
+      monthCandidates:d.monthCandidates||[], monthToken:d.monthToken||'',
+    };
+  }
+
+  /* ======================================================================== *
+   *  EXPORT
+   * ======================================================================== */
+  const API = {
+    VERSION, CFG, CLOUD,
+    // A
+    extractAmount, slipUsesTwoDecimals, parseMoneyMatch, MONEY_RE,
+    // B
+    matchMonthToken, fuzzyMonthMatch, THAI_MONTHS, MONTH_ALIASES, levenshtein:lev,
+    // C
+    preprocessForOCR, ocrSmart, amountFromPass2, setOcrBaseParams:setBaseParams,
+    // D
+    readSlipQR, parseEMV, shortHash,
+    // E
+    cloudOcr,
+    // F
+    scanSlip, deepScan, normalizePipeline, rescueSpacedCents,
+  };
+
+  G.SABUCHI_OCR = API;
+  Object.keys(API).forEach(k => {           // ★ เผยเป็น global ด้วย เพื่อความเข้ากันได้
+    if (typeof API[k] === 'function' && !(k in G)) G[k] = API[k];
+  });
+  G.extractAmount    = extractAmount;       // ทับของเดิมแน่นอน
+  G.matchMonthToken  = matchMonthToken;
+  G.fuzzyMonthMatch  = fuzzyMonthMatch;
+  G.THAI_MONTHS      = THAI_MONTHS;
+
+  console.log('[suite] SABUCHI OCR Suite v'+VERSION+' active — layers 0,1,2,3,4,5');
+})(window);
+</script>
+
+<script>
+/* ============================================================================
+ * SABUCHI — OCR INTEGRATION (ต่อชั้น X,4,1,0,2,3,5 เข้ากับ pipeline เดิม)
+ * ต้องวางหลังสคริปต์หลัก และหลังโมดูล ocr-pack / slip-qr / cloud-ocr
+ * ========================================================================== */
+(function () {
+  'use strict';
+
+  window.CLOUD_OCR = SABUCHI_OCR.CLOUD;
+const sourceFiles = new Map();   // pendingId -> File ต้นฉบับ (อยู่ในหน่วยความจำเฉพาะ session)
+
+  /* ---------- กุญแจกันสลิปซ้ำ: QR ก่อน ถ้าไม่มีค่อยใช้ของเดิม ---------- */
+  const _origSig = window.slipSignature;
+  window.slipSignature = function (item) {
+    if (item && item.qrKey) return item.qrKey;
+    if (item && typeof item.sig === 'string' && item.sig.indexOf('qr:') === 0) return item.sig;
+    return _origSig(item);
+  };
+
+  /* ---------- ตีความข้อความ OCR -> ฟิลด์ของรายการ (ใช้ร่วมกันทั้ง tesseract และ cloud) ---------- */
+  function applyOcrText(item, rawText, o) {
+    o = o || {};
+    const text  = normalizeOcrText(normalizeThaiText(normalizeDigits(rawText || '')));
+    const lines = text.split('\n');
+
+    /* ---- ยอดเงิน: ตาข่ายท้าย amount v2 + ผลจากแถบ pass 2 / โหวต ---- */
+    const amtHit = extractAmount(lines) || {};
+    let value = amtHit.value != null ? amtHit.value : null;
+    let needs = !amtHit.value || !!amtHit.needsReview;
+    let alts  = (amtHit.alternatives || []).slice();
+    let recovered = !!amtHit.recovered;
+    let recAlt = amtHit.recoveredAlt != null ? amtHit.recoveredAlt : null;
+    let srcLine = amtHit.sourceLine || '';
+
+    let p2 = null;
+    if (o.voted && o.voted.amount != null && (o.voted.amountAgree || 0) >= 0.5) {
+      p2 = { value: +o.voted.amount.toFixed(2), agree: o.voted.amountAgree };
+    }
+    if (!p2 && o.amountText) {
+      const a = amountFromPass2(o.amountText);
+      if (a && a.sure) p2 = { value: +a.value.toFixed(2), agree: 1 };
+    }
+    if (p2) {
+      const fullIsSolid = value != null && (amtHit.confidence || 0) >= 90 && !amtHit.needsReview;
+      if (fullIsSolid && Math.abs(value - p2.value) > 0.004) {
+        // [v26] อ่านทั้งใบเจอ "จำนวนเงิน … บาท" ชัดเจน แต่แถบอ่านได้ค่าอื่น (เช่น 45.00 vs 7.77 บนพื้นลายน้ำ)
+        // → เชื่อข้อความทั้งใบ ไม่ให้ผลอ่านแถบทับ แต่ติดป้ายให้ตรวจและเก็บค่าแถบไว้เป็นตัวเลือก
+        alts.unshift(p2.value);
+        needs = true;
+        srcLine = (amtHit.sourceLine || '') + ' (แถบอ่านได้ ' + p2.value.toFixed(2) + ' ไม่ตรงกัน)';
+      } else if (value == null || Math.abs(value - p2.value) > 0.004) {
+        const disagree = value != null;                // [v25] อ่านได้สองค่าที่ไม่ตรงกัน → ต้องตรวจ
+        if (value != null) alts.unshift(value);
+        value = p2.value;
+        recovered = false; recAlt = null;
+        needs = disagree || p2.agree < 0.75;                      // โหวตเห็นตรงกันต่ำกว่า 75% -> ให้คนตรวจ
+        srcLine = 'อ่านจากแถบ "จำนวนเงิน" (OCR รอบสอง)';
+      } else {                                         // สองทางเห็นตรงกัน -> มั่นใจขึ้น
+        needs = false; recovered = false; recAlt = null;
+      }
+    }
+    alts = Array.from(new Set(alts.filter(v => v != null && value != null && Math.abs(v - value) > 0.004))).slice(0, 4);
+
+    /* ---- วันที่: ทั้งใบ vs แถบวันที่ ---- */
+    const dFull = matchDateFuzzy(text);
+    const dBand = o.dateText ? matchDateFuzzy(o.dateText) : null;
+    let dateHit = dFull;
+    if (dBand && (!dFull || dBand.confidence > dFull.confidence)) dateHit = dBand;
+    if (dFull && dBand && dFull.iso === dBand.iso) {
+      dateHit = Object.assign({}, dFull, { needsReview: !!(dFull.needsReview && dBand.needsReview) });
+    }
+    const foundTime = extractTime(text);
+
+    item.amount             = value;
+    item.amountRaw          = amtHit.raw || '';
+    item.amountConfidence   = amtHit.confidence || 0;
+    item.amountNeedsReview  = value == null || needs;
+    item.amountAlternatives = alts;
+    item.amountSourceLine   = srcLine;
+    item.amountRecovered    = recovered;
+    item.amountRecoveredAlt = recAlt;
+    item.rawText            = text;
+
+    if (dateHit) item.date = dateHit.iso;
+    item.dateNeedsReview = !dateHit || dateHit.needsReview;
+    item.monthCandidates = (dateHit && dateHit.monthCandidates) || [];
+    item.monthToken      = (dateHit && dateHit.monthToken) || '';
+    item.dateNote        = (dateHit && dateHit.note) || (!dateHit ? 'อ่านวันที่ไม่ได้ กรุณาตรวจสอบ (ใช้วันนี้แทนไปก่อน)' : '');
+    if (foundTime) item.time = foundTime;
+
+    const amountPart = item.amount != null
+      ? `เดายอด: ${thb(item.amount)} บาท${item.amountNeedsReview ? ' (ควรตรวจสอบ)' : ''}`
+      : 'อ่านยอดไม่สำเร็จ กรุณากรอกเอง';
+    const datePart = dateHit
+      ? `พบวันที่ในสลิป: ${dateHit.iso}${item.dateNeedsReview ? ' (ควรตรวจสอบ)' : ''}`
+      : 'ไม่พบวันที่ในสลิป (ใช้วันนี้แทน)';
+    const tags = [];
+    if (o.engine && o.engine !== 'tesseract') tags.push('☁️ ' + o.engine);
+    if (o.voted) tags.push('โหวต ' + o.voted.rounds + ' รอบ');
+    if (item.qrKey) tags.push('มี QR');
+    item.statusText = `${amountPart} · ${datePart}${foundTime ? ' · เวลา: ' + foundTime : ''}` +
+      `${tags.length ? ' · [' + tags.join(', ') + ']' : ''} — ตรวจสอบก่อนบันทึก`;
+  }
+  window.applyOcrText = applyOcrText;
+
+  /* ---------- pipeline หลักต่อรูป (แทนของเดิม) ---------- */
+window.processOneFile = async function (file) {
+    let myGen = ocrGen;                                                       // [v38]
+    const stale = () => myGen !== ocrGen;   // ถูกคิวทิ้ง/รีเซ็ตไปแล้ว ห้ามเขียนทับของรูปถัดไป
+    const item = normalizePendingItem({
+      id: newId(),
+      date: localDateStr(new Date()),
+      statusText: 'กำลังอ่าน...',
+    });
+    ocrCurrentItem = item;                                                      // [v37]
+
+    let decodeFailed = false;
+    try {
+      const blob = await makePhotoBlob(file);
+      if (blob) {
+        const iid = DB.newImageId();
+        if (dbReady) await DB.putImage(iid, blob);
+        item.imageId = iid;
+        thumbUrls.set(iid, URL.createObjectURL(blob));
+      }
+    } catch (err) { decodeFailed = true; }
+
+    pendingItems.push(item);
+    persistPending();
+    renderPending();
+
+    if (decodeFailed) {
+      item.statusText = isHeicLike(file)
+        ? 'เบราว์เซอร์นี้เปิดไฟล์ HEIC จาก iPhone ไม่ได้ — ตั้งค่ากล้องเป็น "ประสิทธิภาพสูงสุด (JPEG)" หรือแชร์รูปเป็น JPEG แล้วลองใหม่'
+        : 'เปิดไฟล์รูปนี้ไม่ได้ กรุณากรอกยอดเอง หรือลองรูปอื่น';
+      item.amountNeedsReview = true;
+      persistPending(); renderPending();
+      return;
+    }
+
+    sourceFiles.set(item.id, file);
+    let bmp = null;
+    try {
+      bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });   // ชั้น X
+
+      // [v37] ตั้งเวลาหมดอายุให้ทั้งโหลดโมเดลและอ่าน QR
+      // [v38] ใช้ idle timeout: โหลดโมเดลช้าแต่ยังมีความคืบหน้าไม่ถูกตัด ค้างนิ่งเกิน 60 วิจึงตัด
+      const [qr, worker] = await withIdleTimeout(Promise.all([
+        readSlipQR(bmp).catch(e => { console.warn('[qr] ข้าม', e); return null; }),   // ชั้น 4
+        getOcrWorker(),
+      ]), 60000, 'โหลดตัวอ่านรูปนานเกินไป');
+      if (stale()) return;                                                      // [v38]
+      if (qr) item.qrKey = qr.key;
+
+      // [v37] ตั้งเวลาหมดอายุให้การอ่านรูป
+      const ocr = await withTimeout(ocrSmart(bmp, worker), 45000, 'อ่านรูปนานเกินไป'); // ชั้น 1,0,2,3
+      if (stale()) return;                                                        // [v38]
+      applyOcrText(item, ocr.rawText, ocr);                                       // ตาข่ายท้าย
+      if (ocr.notes && ocr.notes.length) {
+        item.dateNote = [item.dateNote].concat(ocr.notes).filter(Boolean).join(' · ');
+      }
+    } catch (err) {
+      if (stale()) return;                                                        // [v38] ห้าม reset worker ที่รูปถัดไปใช้อยู่
+      console.error(err);
+      item.statusText = err && err.isTimeout                                      // [v37]
+        ? 'อ่านรูปนานเกินไป กรุณากรอกยอดเอง หรือกดอ่านใหม่'
+        : 'อ่านรูปไม่สำเร็จ กรุณากรอกยอดเอง';
+      item.amountNeedsReview = true;
+      await resetOcrWorker();             // [v37] worker อาจค้างหรือพัง สร้างใหม่ให้รูปถัดไป
+      myGen = ocrGen;                     // [v38] reset เอง ไม่ใช่ถูกคิวทิ้ง ยังต้องบันทึกสถานะของรูปนี้
+    } finally {
+      if (bmp && bmp.close) bmp.close();
+    }
+    if (stale()) return;                                                        // [v38]
+    persistPending();
+    renderPending();
+  };
+
+  // [v38] ล้างคิว+worker+ไฟล์ต้นฉบับ (ใช้ตอนลบข้อมูลทั้งหมด)
+  window.clearOcrState = async function () {
+    uploadQueue.length = 0;
+    await resetOcrWorker();
+    sourceFiles.clear();
+  };
+
+  /* ---------- ชั้น 5: ปุ่มส่ง cloud OCR (ต้องกดเอง + ยืนยันทุกครั้ง) ---------- */
+  const _origRenderPending = window.renderPending;
+  window.renderPending = function () {
+    _origRenderPending.apply(this, arguments);
+    if (!window.CLOUD_OCR || !CLOUD_OCR.enabled) return;
+    document.querySelectorAll('#pendingList .pending-card').forEach(card => {
+      const it = pendingItems.find(p => String(p.id) === card.dataset.pid);
+      if (!it || !(it.amountNeedsReview || it.dateNeedsReview)) return;
+      if (card.querySelector('.cloud-ocr')) return;
+      const actions = card.querySelector('.pending-actions');
+      if (!actions) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip cloud-ocr';
+      b.setAttribute('data-deep-scan', '1');
+      b.textContent = it.cloudDone ? '☁️ อ่านใหม่แบบละเอียดอีกครั้ง' : '☁️ อ่านใหม่แบบละเอียด (cloud)';
+      actions.parentNode.insertBefore(b, actions);
+    });
+  };
+
+  document.getElementById('pendingList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.cloud-ocr');
+    if (!btn) return;
+    const card = btn.closest('.pending-card');
+    const item = card && pendingItems.find(p => String(p.id) === card.dataset.pid);
+    if (!item) return;
+    if (!confirm('รูปสลิปนี้จะถูกส่งออกจากเครื่องไปยังเซิร์ฟเวอร์ OCR ของคุณ\n(' + CLOUD_OCR.endpoint + ')\n\nต้องการส่งไหม?')) return;
+
+    btn.disabled = true; btn.textContent = 'กำลังส่ง...';
+    let src = sourceFiles.get(item.id) || null;
+    if (!src && item.imageId) { try { src = await DB.getImage(item.imageId); } catch (_) {} }
+    if (!src) { toast('ไม่พบไฟล์รูปสำหรับส่ง'); renderPending(); return; }
+
+    const r = await cloudOcr(src);
+    if (!r || !r.text) { toast('cloud OCR ไม่สำเร็จ — ใช้ผลเดิมต่อไป'); renderPending(); return; }
+    applyOcrText(item, r.text, { engine: r.engine || 'cloud' });
+    item.cloudDone = true;
+    persistPending();
+    renderPending();
+    toast('อ่านด้วย cloud OCR แล้ว — ตรวจสอบก่อนบันทึก');
+  });
+
+  /* ---------- ตั้งค่า cloud endpoint ---------- */
+  function applyCloudSetting(url) {
+    const ok = !!url && /^(https:\/\/|\/)/.test(url);
+    CLOUD_OCR.enabled = ok;
+    if (ok) CLOUD_OCR.endpoint = url;
+    const inp = document.getElementById('cloudEndpointInput');
+    if (inp) inp.value = ok ? url : '';
+    const foot = document.querySelector('footer.hint');
+    if (foot) foot.textContent = ok
+      ? 'ข้อมูลถูกบันทึกไว้ในเครื่องของคุณ — รูปจะออกจากเครื่องเฉพาะเมื่อคุณกดส่ง cloud OCR เองและยืนยันแล้วเท่านั้น'
+      : 'ข้อมูลถูกบันทึกไว้ในเครื่องของคุณ (ส่วนตัว ไม่แชร์ให้ใครเห็น)';
+    return ok;
+  }
+  document.getElementById('saveCloudBtn').addEventListener('click', async () => {
+    const v = (document.getElementById('cloudEndpointInput').value || '').trim();
+    if (v && !/^(https:\/\/|\/)/.test(v)) { alert('URL ต้องขึ้นต้นด้วย https://'); return; }
+    applyCloudSetting(v);
+    try { await DB.kvSet('cloud_endpoint', v); } catch (_) {}
+    renderPending();
+    toast(v ? 'เปิดใช้ cloud OCR แล้ว' : 'ปิด cloud OCR แล้ว');
+  });
+  (async () => {
+    try {
+      await DB.open();
+      const v = await DB.kvGet('cloud_endpoint', '');
+      if (v) { applyCloudSetting(v); renderPending(); }
+    } catch (_) {}
+  })();
+
+  console.log('[ocr-glue] active');
+})();
+</script>
+
+<script>
+/* ===== HOTFIX: decimal recovery (รันท้ายสุด ทับทุกอย่าง) ===== */
+(function () {
+  'use strict';
+  const TWO_DP = /\d\s*[.,\u00B7\u2022\u2219]\s*\d{2}(?!\d)/;
+
+  const _orig = window.extractAmount;
+  if (typeof _orig !== 'function') {
+    console.warn('[hotfix] ไม่พบ extractAmount — ข้าม');
+    return;
+  }
+
+  window.extractAmount = function (lines) {
+    const r = _orig.apply(this, arguments) || {};
+    if (r.value == null || r.recovered) return r;           // แก้ไปแล้ว ไม่ซ้ำ
+
+    const arr = Array.isArray(lines) ? lines : [];
+    if (!arr.some(l => TWO_DP.test(String(l)))) return r;   // สลิปไม่ใช้ทศนิยม
+
+    const src = String(r.sourceLine || r.raw || '');
+    const tok = src.match(/\d[\d,\s\u00A0]*/g) || [];
+    const hit = tok.map(t => t.replace(/[,\s\u00A0]/g, ''))
+                   .find(d => parseFloat(d) === r.value);
+
+    // เลขต้นทางมีจุด/คอมมา หรือสั้นกว่า 3 หลัก → ไม่แตะ
+    if (!hit || hit.length < 3) return r;
+    if (new RegExp(hit.replace(/(\d)(?=\d)/g, '$1') + '\\s*[.,]\\s*\\d{2}').test(src)) return r;
+    if (/\d[,\s\u00A0]\d{3}/.test(src)) return r;           // มี , คั่นหลักพัน
+
+    const fixed = parseFloat(hit.slice(0, -2) + '.' + hit.slice(-2));
+    console.log('[hotfix]', r.value, '→', fixed);
+
+    return Object.assign({}, r, {
+      value: +fixed.toFixed(2),
+      recovered: true,
+      recoveredAlt: r.value,
+      needsReview: true,
+      confidence: Math.min(r.confidence || 0, 44),
+      alternatives: [r.value].concat(r.alternatives || []).slice(0, 5)
+    });
+  };
+
+  console.log('[hotfix] decimal recovery active');
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    // [v38] ติดตั้งครั้งแรก (ยังไม่มี SW คุมหน้า) ไม่ต้องรีโหลด; รีโหลดเฉพาะตอนเปลี่ยนเวอร์ชัน
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    const reloadOnce = () => {
+      if (reloaded) return;
+      reloaded = true;
+      // ไม่รีโหลดถ้ากำลังรับรูปที่แชร์มา จะทำให้รูปหาย
+      if (window.__openedViaShare) return;
+      if (typeof queueRunning !== 'undefined' && queueRunning) return;     // [v25] กำลัง OCR อยู่ ไม่รีโหลด
+      if (typeof uploadQueue !== 'undefined' && uploadQueue.length) return;
+      location.reload();
+    };
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => {
+        navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ type:'WARM_LIBS' })).catch(()=>{});   // [v25]
+        reg.update().catch(()=>{});
+        if (reg.waiting) reg.waiting.postMessage({ type:'SKIP_WAITING' });
+        // [v38] เอา reloadOnce ใน statechange ออก ให้รีโหลดที่ controllerchange จุดเดียว กันรีโหลดซ้ำ
+      })
+      .catch(err => console.error('SW register failed', err));
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) reloadOnce(); });
+  });
+}
+</script>
+</body>
+</html>
