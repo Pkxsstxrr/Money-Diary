@@ -1,4 +1,4 @@
-/* Money Diary — service worker v46
+/* Money Diary — service worker v47
    ของเดิม (v23) แก้ปัญหาแชร์สลิปไม่เข้าแอป:
    1) ไม่ใช้ cache.addAll (ไฟล์เดียวพัง = SW ไม่ติดตั้งเลย)
    2) Response.redirect ใช้ absolute URL เสมอ
@@ -15,7 +15,7 @@
        → ขึ้นเวอร์ชันใหม่ไม่ต้องโหลดซ้ำ และ install ไม่ต้องรอโหลดไฟล์ใหญ่
    11) cache.put ของส่วน cache-first อยู่ใน waitUntil แล้ว                 */
 
-const CACHE_NAME   = 'sabuchi-v46';
+const CACHE_NAME   = 'sabuchi-v47';
 const LIB_CACHE    = 'sabuchi-libs';      // [v25] ไม่ผูกกับเวอร์ชันแอป (URL ของไลบรารีมีเลขเวอร์ชันอยู่แล้ว)
 const CACHE_PREFIX = 'sabuchi-';
 const SHARE_CACHE  = 'sabuchi-shared-photos';
@@ -32,11 +32,11 @@ const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/icon-maskable-192.png',
-  './icons/icon-maskable-512.png',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png',
 ];
 
 const OPTIONAL_ASSETS = [
