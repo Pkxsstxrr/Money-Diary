@@ -586,6 +586,331 @@
     display:flex; align-items:center; justify-content:center;
   }
   .tabbar .tbadge[hidden]{ display:none; }
+  /* ===== [v43] Peach Diary redesign ===== */
+  body{
+    background-color:#F4D6CC;
+    background-image:linear-gradient(180deg,#F8E6E0 0%,#F4D6CC 42%,#EFB9AC 100%);
+    background-attachment:fixed;
+  }
+  .cover{ padding-top:14px; }
+  .brand{ display:flex; align-items:center; gap:10px; padding:2px 2px 6px; }
+  .brand-logo{ width:46px; height:46px; border-radius:14px; flex-shrink:0; box-shadow:0 4px 10px var(--shadow-blue); }
+  .brand-text{ min-width:0; }
+  .brand-name{ font-family:'Prompt','Sarabun',sans-serif; font-weight:700; font-size:27px; line-height:1.1; color:var(--header); letter-spacing:-.01em; }
+  .brand-tag{ font-family:'Caveat',cursive; font-weight:700; font-size:16px; color:var(--ink-soft); line-height:1.2; margin-top:2px; }
+  .brand-tag .heart{ color:var(--expense); }
+  .brand-art{ width:66px; height:60px; margin-left:auto; flex-shrink:0; }
+  .cover-top{ margin-top:8px; }
+  .eyebrow{ font-size:13.5px; font-weight:600; color:var(--ink-soft); margin-bottom:2px; }
+  h1{ font-size:28px; margin-bottom:2px; }
+
+  .balance-card.income{
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%238FA58A' stroke-width='3' stroke-linecap='round'><circle cx='32' cy='32' r='22' opacity='.35'/><circle cx='32' cy='32' r='14' opacity='.28'/><path d='M32 25v14' opacity='.4'/></svg>") no-repeat right -20px top -20px/54px,
+      linear-gradient(165deg,#FBFCFA,#E8EFE5);
+  }
+  .balance-card.expense{
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='%23C77C79'><rect x='12' y='34' width='9' height='18' rx='3' opacity='.30'/><rect x='27' y='22' width='9' height='30' rx='3' opacity='.30'/><rect x='42' y='28' width='9' height='24' rx='3' opacity='.30'/></svg>") no-repeat right -16px top -16px/54px,
+      linear-gradient(165deg,#FFFAF9,#F8E1DE);
+  }
+  .balance-card.net{
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23D6A85F' stroke-width='3'><ellipse cx='32' cy='20' rx='16' ry='6' opacity='.45'/><path d='M16 20v10c0 3.3 7 6 16 6s16-2.700 16-6V20M16 30v10c0 3.3 7 6 16 6s16-2.700 16-6V30' opacity='.4'/></svg>") no-repeat right -18px top -18px/54px,
+      linear-gradient(165deg,#FFFCF5,#F8E8C8);
+  }
+  .balance-card .num{ font-size:20px; }
+
+  /* รายการ + ไอคอนหมวด */
+  .cat-ic, .entry .dot.cat-ic{
+    width:38px; height:38px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:19px; line-height:1;
+  }
+  .entry.income .dot.cat-ic, .recent-row.income .cat-ic{ background:var(--income-bg); }
+  .entry.expense .dot.cat-ic, .recent-row.expense .cat-ic{ background:var(--expense-bg); }
+  .recent-row{ display:flex; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px dashed var(--divider); }
+  .recent-row:last-of-type{ border-bottom:none; }
+  .recent-row .meta{ flex:1; min-width:0; }
+  .recent-row .cat{ font-weight:700; font-size:14.5px; color:var(--header); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .recent-row .date{ font-size:11.5px; color:var(--ink-soft); margin-top:1px; }
+  .recent-row .amt{ font-family:'Prompt','Sarabun',sans-serif; font-weight:700; font-size:16px; white-space:nowrap; }
+  .recent-row.income .amt{ color:var(--income-text); }
+  .recent-row.expense .amt{ color:var(--expense-text); }
+  .recent-sheet .list-header-row{ margin-bottom:6px; }
+  .empty-state{ text-align:center; padding:8px 0 4px; }
+  .empty-state svg{ width:118px; height:108px; }
+  .es-title{ font-family:'Prompt','Sarabun',sans-serif; font-weight:600; font-size:16px; color:var(--header); margin-top:4px; }
+  .es-sub{ font-size:13px; color:var(--ink-soft); margin-top:3px; }
+  .add-btn{
+    width:100%; margin-top:14px; padding:15px; border:none; border-radius:999px; cursor:pointer;
+    background:var(--header); color:#fff; font-family:'Sarabun',sans-serif; font-weight:700; font-size:16.5px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 8px 18px rgba(103,52,61,.25);
+  }
+  .add-btn:active{ transform:scale(.985); }
+
+  /* แถบเมนูล่าง */
+  .tabbar{
+    left:50%; right:auto; width:100%; max-width:760px; transform:translateX(-50%);
+    border-radius:24px 24px 0 0; border:1px solid var(--line-soft); border-bottom:none;
+    background:var(--surface); gap:4px; padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+  .tabbar button{ color:var(--ink-soft); padding:7px 2px 6px; }
+  .tabbar .ti{ width:24px; height:24px; font-size:0; filter:none; opacity:.85; }
+  .tabbar .tl{ font-size:11.5px; margin-top:2px; }
+  .tabbar button.active{ background:var(--secondary); color:var(--header); }
+  .tabbar button.active .ti{ opacity:1; stroke-width:2.2; }
+  .tabbar .tbadge{ top:3px; right:calc(50% - 25px); }
+  .save-bar{ bottom:calc(70px + env(safe-area-inset-bottom)); }
+  body{ padding-bottom:calc(98px + env(safe-area-inset-bottom)); }
+  body[data-tab="add"]{ padding-bottom:calc(178px + env(safe-area-inset-bottom)); }
+  .toast{ bottom:calc(158px + env(safe-area-inset-bottom)); }
+
+  /* responsive */
+  html, body{ overflow-x:hidden; }
+  img, svg{ max-width:100%; }
+  @media (max-width:360px){
+    .brand-name{ font-size:23px; } .brand-art{ width:54px; height:50px; }
+    .balance-card .num{ font-size:17px; } h1{ font-size:24px; }
+  }
+  @media (min-width:700px){
+    .wrap{ max-width:760px; }
+    .brand-name{ font-size:32px; } .brand-art{ width:84px; height:76px; }
+    h1{ font-size:32px; } .balance-card .num{ font-size:23px; }
+    .tabbar{ bottom:12px; border-radius:24px; border-bottom:1px solid var(--line-soft); width:calc(100% - 32px); }
+    .save-bar{ bottom:calc(86px + env(safe-area-inset-bottom)); }
+  }
+
+
+  /* ================= Peach Diary v2 ================= */
+  :root{
+    --primary:#67343D; --peach:#F4D6CC; --peach-soft:#EFB9AC; --peach-light:#F8E6E0; --cream:#FFF9F6;
+    --income:#8FA58A; --expense:#C77C79; --balance:#D6A85F;
+    --heading:#67343D; --ink-soft:#895859; --ink-faint:#B18C83; --line:#E8B9AE; --divider:#F0DAD3;
+    --income-bg:#E6EEE3; --income-text:#5E7759;
+    --expense-bg:#F6E1DF; --expense-text:#A85F5C;
+    --balance-bg:#F8ECD6; --balance-text:#9C7434;
+    --radius-lg:24px; --radius-md:18px;
+    --shadow-soft:0 8px 24px rgba(103,52,61,.10);
+    --shadow-lift:0 12px 28px rgba(103,52,61,.16);
+    --tabbar-h:72px;
+    --font-head:'Prompt','Sarabun',sans-serif;
+    --font-body:'Sarabun','Prompt',sans-serif;
+  }
+  html{ overflow-x:hidden; }
+  body{
+    font-family:var(--font-body); color:var(--ink-soft); min-height:100vh;
+    background-color:var(--peach);
+    background-image:
+      radial-gradient(120% 60% at 0% 0%, rgba(255,249,246,.85), transparent 60%),
+      radial-gradient(90% 50% at 100% 100%, rgba(239,185,172,.45), transparent 65%),
+      linear-gradient(180deg,#F8E6E0 0%,#F4D6CC 55%,#F1CEC2 100%);
+    padding-bottom:calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom));
+    overflow-x:clip;
+  }
+  body[data-tab="add"]{ padding-bottom:calc(var(--tabbar-h) + 110px + env(safe-area-inset-bottom)); }
+  .wrap{ width:100%; box-sizing:border-box; }
+  
+  /* ---------- Icons ---------- */
+  .ic{ width:22px; height:22px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .ic-sm{ width:16px; height:16px; }
+  
+  /* ---------- Header ---------- */
+  .cover{ padding:14px 2px 4px; }
+  .brand-bar{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:rgba(255,249,246,.75); border:1px solid rgba(255,255,255,.85);
+    border-radius:var(--radius-lg); padding:12px 14px; box-shadow:var(--shadow-soft);
+  }
+  .brand{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .brand-logo{ width:48px; height:48px; flex-shrink:0; border-radius:16px; background:var(--primary); display:grid; place-items:center; box-shadow:0 6px 14px rgba(103,52,61,.25); }
+  .brand-logo svg{ width:30px; height:30px; }
+  .brand-text{ min-width:0; }
+  .brand-name{ font-family:var(--font-head); font-weight:700; font-size:clamp(22px,6vw,30px); color:var(--primary); line-height:1.1; }
+  .brand-tag{ font-family:'Caveat',cursive; font-weight:700; font-size:clamp(15px,4vw,19px); color:var(--ink-soft); line-height:1.2; margin-top:2px; }
+  .brand-tag .heart{ color:var(--expense); }
+  .brand-art{ width:clamp(64px,18vw,96px); aspect-ratio:6/5; height:auto; flex-shrink:0; }
+  
+  /* ---------- Page Title ---------- */
+  .page-title{ margin:22px 4px 2px; }
+  .page-title .eyebrow{ display:inline-block; font-size:12.5px; font-weight:600; color:var(--ink-soft); background:rgba(255,249,246,.7); border:1px solid var(--divider); border-radius:999px; padding:3px 12px; margin-bottom:8px; letter-spacing:0; text-transform:none; }
+  h1#monthTitle{ display:block; transform:none; margin:0; font-family:var(--font-head); font-weight:700; font-size:clamp(22px,5.6vw,30px); color:var(--primary); line-height:1.3; padding-bottom:12px; position:relative; }
+  h1#monthTitle::after{ content:""; position:absolute; left:0; right:auto; bottom:0; width:72px; height:6px; border-radius:999px; background:linear-gradient(90deg,var(--peach-soft),var(--peach)); }
+  
+  /* ---------- Month Selector ---------- */
+  .month-nav{ display:flex; align-items:center; gap:10px; margin:16px 0 18px; }
+  .nav-circle{ width:44px; height:44px; flex-shrink:0; display:grid; place-items:center; padding:0; border-radius:50%; background:var(--cream); border:1.5px solid var(--line); color:var(--primary); box-shadow:var(--shadow-soft); cursor:pointer; transition:transform .15s, background .15s; }
+  .nav-circle:hover:not(:disabled){ background:var(--peach-light); }
+  .nav-circle:active:not(:disabled){ transform:scale(.94); }
+  .nav-circle:disabled{ opacity:.4; cursor:not-allowed; box-shadow:none; }
+  .month-pill{ position:relative; flex:1; min-width:0; height:48px; padding:0 14px; display:flex; align-items:center; gap:8px; background:var(--cream); border:1.5px solid var(--line); border-radius:16px; box-shadow:var(--shadow-soft); cursor:pointer; }
+  .month-pill:focus-within{ box-shadow:0 0 0 4px rgba(239,185,172,.45), var(--shadow-soft); }
+  .month-pill .cal-ic{ color:var(--expense); }
+  .month-pill select{ flex:1; min-width:0; width:100%; height:100%; padding:0 22px 0 0; margin:0; appearance:none; -webkit-appearance:none; background:transparent; border:none; box-shadow:none; outline:none; font-family:var(--font-head); font-weight:600; font-size:16px; color:var(--primary); text-align:center; text-align-last:center; cursor:pointer; }
+  .month-pill select:focus{ box-shadow:none; }
+  .month-pill .chev{ position:absolute; right:14px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--ink-faint); }
+  
+  /* ---------- Summary Cards ---------- */
+  .balance-row{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  .balance-card{ position:relative; overflow:hidden; isolation:isolate; min-width:0; padding:14px 12px 18px; border-radius:var(--radius-md); border:1px solid rgba(255,255,255,.9); box-shadow:var(--shadow-soft); }
+  .balance-card.income{ --tone:var(--income); --tone-text:var(--income-text); --tone-bg:var(--income-bg); }
+  .balance-card.expense{ --tone:var(--expense); --tone-text:var(--expense-text); --tone-bg:var(--expense-bg); }
+  .balance-card.net{ --tone:var(--balance); --tone-text:var(--balance-text); --tone-bg:var(--balance-bg); }
+  .balance-card.income,.balance-card.expense,.balance-card.net{ background:linear-gradient(160deg,var(--cream) 0%,var(--tone-bg) 100%); }
+  .balance-card::before{
+    content:""; position:absolute; left:0; right:0; bottom:0; top:auto; width:auto; height:38%; z-index:-1;
+    background:var(--tone); opacity:.16;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M0 32 L14 26 L28 30 L44 16 L60 22 L76 10 L100 16 L100 40 L0 40Z'/%3E%3C/svg%3E") no-repeat center bottom / 100% 100%;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M0 32 L14 26 L28 30 L44 16 L60 22 L76 10 L100 16 L100 40 L0 40Z'/%3E%3C/svg%3E") no-repeat center bottom / 100% 100%;
+  }
+  .balance-card::after{
+    content:""; position:absolute; top:-16px; right:-16px; left:auto; bottom:auto; width:58px; height:58px; z-index:-1;
+    border-radius:50%; border:7px solid var(--tone); opacity:.13; background:none;
+  }
+  .balance-card .card-top{ display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .bc-icon{ width:32px; height:32px; border-radius:11px; display:grid; place-items:center; flex-shrink:0; background:var(--tone); color:#fff; box-shadow:0 4px 10px rgba(103,52,61,.15); }
+  .bc-icon .ic{ width:18px; height:18px; stroke-width:2.4; }
+  .balance-card .label{ font-size:13px; font-weight:700; color:var(--tone-text); }
+  .balance-card .num-row{ display:flex; align-items:baseline; gap:4px; flex-wrap:wrap; }
+  .balance-card .num{ font-family:var(--font-head); font-weight:700; font-size:clamp(17px,4.8vw,28px); color:var(--tone-text); line-height:1.1; overflow-wrap:anywhere; }
+  .balance-card .unit{ font-size:12px; font-weight:600; color:var(--ink-faint); }
+  .balance-card .trend{ color:var(--tone); }
+  .balance-card.small .num{ font-size:clamp(15px,4vw,22px); }
+  .all-time-block .section-label{ font-family:var(--font-head); font-weight:600; color:var(--primary); margin:0 4px 10px; }
+  
+  /* ---------- Transaction Section ---------- */
+  .home-recent{ margin-top:20px; padding:16px; background:var(--cream); border:1px solid var(--divider); border-radius:var(--radius-lg); box-shadow:var(--shadow-soft); }
+  .section-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .section-title{ display:flex; align-items:center; gap:10px; margin:0; font-family:var(--font-head); font-size:18px; font-weight:700; color:var(--primary); }
+  .title-ic{ width:34px; height:34px; border-radius:12px; display:grid; place-items:center; background:var(--peach-light); color:var(--primary); }
+  .title-ic .ic{ width:18px; height:18px; }
+  .see-all-btn{ display:inline-flex; align-items:center; gap:2px; padding:8px; border:none; border-radius:10px; background:transparent; color:var(--expense-text); font:600 14px var(--font-body); cursor:pointer; white-space:nowrap; }
+  .see-all-btn:hover{ background:var(--peach-light); }
+  .tx-list{ display:flex; flex-direction:column; }
+  .tx-row{ all:unset; box-sizing:border-box; display:flex; align-items:center; gap:12px; width:100%; padding:12px 6px; border-bottom:1px dashed var(--divider); border-radius:12px; cursor:pointer; font-family:var(--font-body); }
+  .tx-row:last-child{ border-bottom:none; }
+  .tx-row:hover{ background:var(--peach-light); }
+  .tx-row:focus-visible{ outline:2px solid var(--peach-soft); outline-offset:2px; }
+  .tx-ic{ width:40px; height:40px; border-radius:14px; display:grid; place-items:center; flex-shrink:0; }
+  .tx-ic .ic{ width:20px; height:20px; }
+  .tx-row.income .tx-ic{ background:var(--income-bg); color:var(--income-text); }
+  .tx-row.expense .tx-ic{ background:var(--expense-bg); color:var(--expense-text); }
+  .tx-meta{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .tx-cat{ font-weight:700; font-size:15px; color:var(--primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tx-sub{ font-size:12.5px; color:var(--ink-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tx-amt{ font-family:var(--font-head); font-weight:700; font-size:16px; white-space:nowrap; }
+  .tx-row.income .tx-amt{ color:var(--income-text); }
+  .tx-row.expense .tx-amt{ color:var(--expense-text); }
+  
+  /* ---------- Empty State ---------- */
+  .empty-diary{ text-align:center; padding:18px 8px 10px; }
+  .empty-art{ display:block; width:140px; aspect-ratio:6/5; height:auto; margin:0 auto 10px; animation:diary-float 4s ease-in-out infinite; }
+  .empty-title{ margin:0; font-family:var(--font-head); font-weight:600; font-size:16px; color:var(--primary); }
+  .empty-sub{ margin:4px 0 0; font-size:14px; color:var(--ink-faint); }
+  @keyframes diary-float{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-5px); } }
+  
+  /* ---------- Add Button ---------- */
+  .add-cta{ display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:58px; margin:18px 0 20px; padding:14px 20px; border:none; border-radius:20px; background:var(--primary); color:#fff; font:700 17px var(--font-head); cursor:pointer; box-shadow:0 10px 22px rgba(103,52,61,.28); transition:transform .15s, box-shadow .15s; }
+  .add-cta:hover{ transform:translateY(-1px); box-shadow:0 14px 28px rgba(103,52,61,.32); }
+  .add-cta:active{ transform:scale(.98); }
+  .add-cta-ic{ width:30px; height:30px; border-radius:10px; display:grid; place-items:center; background:rgba(255,255,255,.18); }
+  .add-cta-ic .ic{ width:18px; height:18px; stroke-width:2.6; }
+  
+  /* ---------- Bottom Navigation ---------- */
+  .tabbar{ background:var(--cream); border-top:none; border-radius:26px 26px 0 0; box-shadow:0 -8px 24px rgba(103,52,61,.12); padding:8px 10px calc(8px + env(safe-area-inset-bottom)); gap:4px; box-sizing:border-box; }
+  .tabbar button{ min-height:56px; gap:3px; padding:8px 4px 7px; border-radius:16px; color:var(--ink-soft); transition:background .2s, color .2s; }
+  .tabbar .ti{ filter:none; opacity:1; height:26px; display:grid; place-items:center; }
+  .tabbar .ti .ic{ width:24px; height:24px; }
+  .tabbar .tl{ font-size:12px; font-weight:600; font-family:var(--font-body); }
+  .tabbar button.active{ background:var(--peach); color:var(--primary); }
+  .tabbar button.active .ic{ stroke-width:2.4; }
+  .tabbar button:focus-visible{ outline:2px solid var(--peach-soft); outline-offset:2px; }
+  
+  /* ---------- หน้าอื่นให้เข้าชุด ---------- */
+  .sheet{ background:var(--cream); border:1px solid var(--divider); border-radius:var(--radius-lg); box-shadow:var(--shadow-soft); }
+  .sheet h2{ font-family:var(--font-head); color:var(--primary); }
+  .save-btn{ background:var(--primary); color:#fff; border-radius:18px; font-family:var(--font-head); box-shadow:0 10px 22px rgba(103,52,61,.25); }
+  
+  /* ---------- Responsive ---------- */
+  @media (max-width:379px){
+    .balance-card{ padding:12px 10px 16px; }
+    .balance-card .card-top{ flex-direction:column; align-items:flex-start; gap:6px; }
+    .bc-icon{ width:28px; height:28px; border-radius:10px; }
+  }
+  @media (max-width:359px){
+    .brand-art{ display:none; }
+    .balance-row{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .balance-row .balance-card.net{ grid-column:1 / -1; }
+  }
+  @media (min-width:768px){
+    .wrap{ max-width:760px; padding-left:24px; padding-right:24px; }
+    .balance-row{ gap:16px; }
+    .balance-card{ padding:20px 18px 24px; border-radius:22px; }
+    .bc-icon{ width:40px; height:40px; border-radius:14px; }
+    .home-recent{ padding:22px; }
+    .tabbar{ left:50%; right:auto; transform:translateX(-50%); width:min(560px,100%); }
+  }
+  @media (min-width:1100px){ .wrap{ max-width:880px; } }
+  @media (hover:hover){
+    .balance-card{ transition:transform .2s, box-shadow .2s; }
+    .balance-card:hover{ transform:translateY(-2px); box-shadow:var(--shadow-lift); }
+  }
+  @media (prefers-reduced-motion:reduce){ .empty-art{ animation:none; } }
+  /* ===== [v44] ปุ่มสรุปเต็มจอ: รายรับ|รายจ่าย แบ่งครึ่งจอ + แถบคงเหลือยาว (สูงครึ่งหนึ่ง) ===== */
+  .brand-art{ display:none; }
+  .eyebrow{ display:none; }
+  .cover-top{ margin-top:2px; }
+  .month-sum-label{ margin:14px 0 8px 4px; }
+  .all-time-block{ margin-top:18px; }
+  .all-time-block .section-label{ margin:0 0 8px 4px; }
+  .balance-row{
+    display:grid; grid-template-columns:1fr 1fr; gap:3px;
+    margin:0 -2px;
+  }
+  .balance-row .balance-card{
+    border-radius:0; border:none; box-shadow:none; margin:0;
+    padding:12px 14px 16px;
+  }
+  .balance-row .balance-card.income{ border-radius:18px 0 0 0; }
+  .balance-row .balance-card.expense{ border-radius:0 18px 0 0; }
+  .balance-row .balance-card .num{ font-size:22px; }
+  .balance-row .balance-card.small .num{ font-size:19px; }
+  .balance-row .balance-card.net,
+  .balance-row .balance-card.net.small{
+    grid-column:1 / -1; border-radius:0 0 18px 18px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:8px 16px;                                /* สูงประมาณครึ่งหนึ่งของการ์ดรายรับ/รายจ่าย */
+    background:linear-gradient(165deg,#FFFCF5,#F8E8C8);
+  }
+  .balance-row .balance-card.net::after{ display:none; }
+  .balance-row .balance-card.net .card-top{ margin-bottom:0; }
+  .balance-row .balance-card.net .num-row{ flex-wrap:nowrap; }
+  .balance-row .balance-card.net .num{ font-size:20px; }
+  @media (min-width:700px){
+    .balance-row{ margin:0; }
+    .balance-row .balance-card{ padding:16px 20px 20px; }
+    .balance-row .balance-card.net, .balance-row .balance-card.net.small{ padding:10px 20px; }
+  }
+
+  /* ===== [v45] ปรับให้เข้ากับไฟล์ดีไซน์ใหม่ + เลย์เอาต์ v44 ===== */
+  .month-pill::before, .balance-card .card-top::before, .balance-card::after{ display:none; }
+  .brand-logo{ background:transparent; box-shadow:0 6px 14px rgba(103,52,61,.25); }
+  .brand-logo img{ width:100%; height:100%; border-radius:16px; display:block; }
+  .page-title .eyebrow{ display:none; }
+  .balance-row .balance-card .card-top{ flex-direction:row; align-items:center; margin-bottom:8px; }
+  .balance-row .balance-card.net .card-top{ margin-bottom:0; }
+  .balance-row .balance-card.small .bc-icon{ width:26px; height:26px; border-radius:9px; }
+  .balance-row .balance-card:hover{ transform:none; box-shadow:none; }
+  .balance-row{ margin:0 -2px; }
+  .save-bar{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+
+  /* ===== [v46] หัวเว็บไม่มีโลโก้/พื้นหลัง + รายการโค้งมน ===== */
+  .brand-bar{ background:none; border:none; box-shadow:none; padding:4px 4px 0; }
+  #entryList .entry{
+    background:var(--surface-soft); border:1px solid var(--divider); border-radius:22px;
+    padding:12px 14px; margin-bottom:10px; gap:12px;
+  }
+  #entryList .entry:last-child{ margin-bottom:0; }
+  #entryList .entry:hover{ background:var(--secondary); }
+  #entryList .entry .entry-actions button{ border-radius:999px; }
+  .sheet[data-panel="list"]{ border-radius:30px; }
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#F4D6CC">
@@ -597,68 +922,123 @@
 <link rel="icon" href="icons/icon-192.png">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-plus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><rect x="5.5" y="11" width="3" height="6" rx="1.2"/><rect x="10.5" y="6" width="3" height="11" rx="1.2"/><rect x="15.5" y="13" width="3" height="4" rx="1.2"/><path d="M4 20.5h16"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="13.5" rx="3"/><path d="M16.5 6.5V5a1.5 1.5 0 0 0-1.9-1.45L5.5 6.2"/><path d="M21 11.5h-3.5a1.75 1.75 0 0 0 0 3.5H21"/></symbol>
+    <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+
+    <symbol id="logo-diary" viewBox="0 0 32 32">
+      <rect x="7" y="5" width="16" height="22" rx="3.5" fill="#FFF9F6"/>
+      <rect x="7" y="5" width="4" height="22" rx="2" fill="#EFB9AC"/>
+      <path d="M17 13.6c-1.9-1.4-3-2.4-3-3.5a1.5 1.5 0 0 1 3-.5 1.5 1.5 0 0 1 3 .5c0 1.1-1.1 2.1-3 3.5z" fill="#C77C79"/>
+      <path d="M14 18h6M14 21h4" stroke="#E8B9AE" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="23.5" cy="23.5" r="5" fill="#D6A85F" stroke="#FFF9F6" stroke-width="1.5"/>
+      <path d="M23.5 21.3v4.4" stroke="#FFF9F6" stroke-width="1.4" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="ill-diary" viewBox="0 0 120 100">
+      <ellipse cx="60" cy="92" rx="42" ry="5" fill="#EFB9AC" opacity=".5"/>
+      <rect x="30" y="10" width="60" height="76" rx="12" fill="#EFB9AC" stroke="#67343D" stroke-width="2.5"/>
+      <rect x="38" y="16" width="46" height="64" rx="8" fill="#FFF9F6"/>
+      <rect x="46" y="23" width="30" height="12" rx="6" fill="#F8E6E0"/>
+      <path d="M61 33c-2.6-1.9-4-3.2-4-4.7a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.5-1.4 2.8-4 4.7z" fill="#C77C79"/>
+      <circle cx="53" cy="50" r="2.6" fill="#67343D"/>
+      <circle cx="69" cy="50" r="2.6" fill="#67343D"/>
+      <ellipse cx="48" cy="57" rx="3.6" ry="2.2" fill="#C77C79" opacity=".45"/>
+      <ellipse cx="74" cy="57" rx="3.6" ry="2.2" fill="#C77C79" opacity=".45"/>
+      <path d="M55 56.5q6 6 12 0" fill="none" stroke="#67343D" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M48 68h26M48 73h16" stroke="#F0DAD3" stroke-width="2.4" stroke-linecap="round"/>
+      <g fill="#67343D"><rect x="26" y="22" width="10" height="4" rx="2"/><rect x="26" y="36" width="10" height="4" rx="2"/><rect x="26" y="50" width="10" height="4" rx="2"/><rect x="26" y="64" width="10" height="4" rx="2"/></g>
+      <rect x="84" y="40" width="10" height="16" rx="4" fill="#67343D"/>
+      <circle cx="98" cy="76" r="12" fill="#D6A85F"/>
+      <circle cx="98" cy="76" r="8.5" fill="none" stroke="#FFF3D9" stroke-width="1.6"/>
+      <text x="98" y="80.2" text-anchor="middle" font-family="Prompt,sans-serif" font-size="11" font-weight="700" fill="#FFF9F6">฿</text>
+      <circle cx="17" cy="80" r="8.5" fill="#E7BE78"/>
+      <circle cx="17" cy="80" r="5.6" fill="none" stroke="#FFF3D9" stroke-width="1.4"/>
+      <path d="M102 20l1.8 4.2L108 26l-4.2 1.8L102 32l-1.8-4.2L96 26l4.2-1.8z" fill="#D6A85F"/>
+      <path d="M16 30l1.2 2.8 2.8 1.2-2.8 1.2L16 38l-1.2-2.8L12 34l2.8-1.2z" fill="#EFB9AC"/>
+    </symbol>
+  </defs>
+</svg>
 
 <div class="cover wrap">
-  <div class="cover-top">
-    <div class="cover-text">
-      <div class="eyebrow" id="monthEyebrow">Money Diary · เดือนนี้</div>
-      <h1 id="monthTitle">รายรับ–รายจ่าย</h1>
+  <header class="brand-bar">
+    <div class="brand">
+      <div class="brand-text">
+        <div class="brand-name">Money Diary</div>
+        <div class="brand-tag">Save money and money will save you <span class="heart">♥</span></div>
+      </div>
     </div>
-    <div class="flourish">✦ Save money<br>and money<br>will save you <span class="heart">♥</span></div>
+  </header>
+
+  <div class="cover-top page-title" data-panel="home list stats">
+    <div class="eyebrow" id="monthEyebrow">สรุปเดือนนี้</div>
+    <h1 id="monthTitle">รายรับ–รายจ่าย</h1>
   </div>
 
   <div class="month-nav" data-panel="home list stats">
-    <button type="button" class="nav-circle" id="prevMonthBtn" aria-label="เดือนก่อนหน้า">‹</button>
-    <div class="month-pill">
-      <select id="monthSelect"></select>
-      <span class="chev">⌄</span>
-    </div>
-    <button type="button" class="nav-circle" id="nextMonthBtn" aria-label="เดือนถัดไป">›</button>
+    <button type="button" class="nav-circle" id="prevMonthBtn" aria-label="เดือนก่อนหน้า"><svg class="ic" aria-hidden="true"><use href="#i-chev-left"/></svg></button>
+    <label class="month-pill">
+      <svg class="ic cal-ic" aria-hidden="true"><use href="#i-calendar"/></svg>
+      <select id="monthSelect" aria-label="เลือกเดือนและปี"></select>
+      <svg class="ic ic-sm chev" aria-hidden="true"><use href="#i-chev-down"/></svg>
+    </label>
+    <button type="button" class="nav-circle" id="nextMonthBtn" aria-label="เดือนถัดไป"><svg class="ic" aria-hidden="true"><use href="#i-chev-right"/></svg></button>
   </div>
 
-  <div class="balance-row" data-panel="home">
+  <div class="section-label month-sum-label" id="monthSumLabel" data-panel="list">📅 สรุปเดือนนี้</div>
+  <div class="balance-row month-sum" data-panel="list">
     <div class="balance-card income">
-      <div class="card-top"><div class="label">รายรับ</div></div>
+      <div class="card-top"><span class="bc-icon"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></span><div class="label">รายรับ</div></div>
       <div class="num-row"><div class="num" id="monthIncome">0</div><div class="unit">บาท</div></div>
-      <div class="trend">↗</div>
     </div>
     <div class="balance-card expense">
-      <div class="card-top"><div class="label">รายจ่าย</div></div>
+      <div class="card-top"><span class="bc-icon"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span><div class="label">รายจ่าย</div></div>
       <div class="num-row"><div class="num" id="monthExpense">0</div><div class="unit">บาท</div></div>
-      <div class="trend">↘</div>
     </div>
     <div class="balance-card net">
-      <div class="card-top"><div class="label">คงเหลือ</div></div>
+      <div class="card-top"><span class="bc-icon"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span><div class="label">คงเหลือ</div></div>
       <div class="num-row"><div class="num" id="monthNet">0</div><div class="unit">บาท</div></div>
-      <div class="trend">↗</div>
     </div>
   </div>
 
   <div class="all-time-block" data-panel="home">
     <div class="section-label">📊 สะสมทั้งหมด</div>
     <div class="balance-row">
-      <div class="balance-card income small">
-        <div class="card-top"><div class="label">รายรับ</div></div>
-        <div class="num-row"><div class="num" id="allTimeIncome">0</div><div class="unit">บาท</div></div>
-        <div class="trend">↗</div>
-      </div>
-      <div class="balance-card expense small">
-        <div class="card-top"><div class="label">รายจ่าย</div></div>
-        <div class="num-row"><div class="num" id="allTimeExpense">0</div><div class="unit">บาท</div></div>
-        <div class="trend">↘</div>
-      </div>
-      <div class="balance-card net small">
-        <div class="card-top"><div class="label">คงเหลือ</div></div>
-        <div class="num-row"><div class="num" id="allTimeNet">0</div><div class="unit">บาท</div></div>
-        <div class="trend">↗</div>
-      </div>
+    <div class="balance-card income small">
+      <div class="card-top"><span class="bc-icon"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></span><div class="label">รายรับทั้งหมด</div></div>
+      <div class="num-row"><div class="num" id="allTimeIncome">0</div><div class="unit">บาท</div></div>
+    </div>
+    <div class="balance-card expense small">
+      <div class="card-top"><span class="bc-icon"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span><div class="label">รายจ่ายทั้งหมด</div></div>
+      <div class="num-row"><div class="num" id="allTimeExpense">0</div><div class="unit">บาท</div></div>
+    </div>
+    <div class="balance-card net small">
+      <div class="card-top"><span class="bc-icon"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span><div class="label">คงเหลือทั้งหมด</div></div>
+      <div class="num-row"><div class="num" id="allTimeNet">0</div><div class="unit">บาท</div></div>
+    </div>
     </div>
   </div>
 </div>
 
 <div class="wrap">
 
-  <div class="sheet" data-panel="add">
+  <div class="home-add" data-panel="home">
+    <button type="button" class="add-cta" id="homeAddBtn"><span class="add-cta-ic"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span>เพิ่มรายการใหม่</button>
+  </div>
+
+  <div class="sheet" data-panel="home">
     <h2><span class="h-ic">📷</span> เพิ่มจากรูปสลิป</h2>
     <p class="sub">เชื่อมโยงและสรุปจากแกลลอรี่ ระบบจะลองอ่าน "ยอดรวม/จำนวนเงิน" และ "วันที่บนสลิป" ให้อัตโนมัติ</p>
     <div class="picker-row">
@@ -787,11 +1167,11 @@
 </div>
 
 <nav class="tabbar" id="tabbar" aria-label="เมนูหลัก">
-  <button type="button" data-go="home" class="active"><span class="ti">🏠</span><span class="tl">หน้าหลัก</span></button>
-  <button type="button" data-go="add"><span class="ti">➕</span><span class="tl">เพิ่ม</span><span class="tbadge" id="addBadge" hidden></span></button>
-  <button type="button" data-go="list"><span class="ti">📒</span><span class="tl">รายการ</span></button>
-  <button type="button" data-go="stats"><span class="ti">📊</span><span class="tl">สรุป</span></button>
-  <button type="button" data-go="settings"><span class="ti">⚙️</span><span class="tl">ตั้งค่า</span></button>
+  <button type="button" data-go="home" class="active"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span><span class="tl">หน้าหลัก</span><span class="tbadge" id="addBadge" hidden></span></button>
+  <button type="button" data-go="add"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-plus-circle"/></svg></span><span class="tl">เพิ่ม</span></button>
+  <button type="button" data-go="list"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></span><span class="tl">รายการ</span></button>
+  <button type="button" data-go="stats"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="tl">รายงาน</span></button>
+  <button type="button" data-go="settings"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="tl">ตั้งค่า</span></button>
 </nav>
 <script>
 /* [v39] แท็บหมวด: แสดงทีละหมวด ไม่ต้องเลื่อนยาว */
@@ -808,6 +1188,8 @@
     if(!opts || !opts.keepScroll) window.scrollTo({top:0});
   }
   window.goTab = goTab;
+  const _add = document.getElementById('homeAddBtn');
+  if(_add) _add.addEventListener('click', () => { goTab('add'); setTimeout(() => { const a = document.getElementById('fAmount'); if(a) a.focus(); }, 60); });
   document.getElementById('tabbar').addEventListener('click', e => {
     const b = e.target.closest('button[data-go]'); if(b) goTab(b.dataset.go);
   });
@@ -825,7 +1207,7 @@
     updateBadge();
   });
   const q = new URLSearchParams(location.search);
-  goTab((q.get('action') === 'scan' || q.has('shared') || window.__openedViaShare) ? 'add' : 'home');
+  goTab('home');   // สแกนสลิป/รับรูปแชร์/หน้าแรก อยู่หน้าหลักทั้งหมด
 })();
 </script>
 
@@ -2711,6 +3093,20 @@ document.getElementById('fileInput').addEventListener('change', (e)=>{
 });
 
 /* ============ เรนเดอร์หน้าหลัก ============ */
+/* ---------- [v43] ไอคอนหมวด / สถานะว่าง / รายการล่าสุดหน้าหลัก ---------- */
+const CAT_ICONS = [['เงินเดือน','💼'],['ขายของ','🛍️'],['ขาย','🛍️'],['โบนัส','🎁'],['อาหาร','🍜'],['กาแฟ','☕'],['กิน','🍜'],
+  ['เดินทาง','🚌'],['รถ','🚗'],['น้ำมัน','⛽'],['บ้าน','🏠'],['เช่า','🏠'],['น้ำ','💧'],['ไฟ','💡'],['โทร','📱'],['เน็ต','📶'],
+  ['ช้อป','🛒'],['ซื้อ','🛒'],['สุขภาพ','💊'],['ยา','💊'],['เรียน','📚'],['ท่องเที่ยว','✈️'],['บันเทิง','🎬']];
+function catIcon(e){
+  const c = String(e.category||'');
+  const hit = CAT_ICONS.find(([k]) => c.indexOf(k) >= 0);
+  return hit ? hit[1] : (e.type === 'income' ? '🪙' : '🧾');
+}
+function emptyState(){
+  return '<div class="empty-state"><svg class="empty-art" viewBox="0 0 120 100" aria-hidden="true"><use href="#ill-diary"/></svg>' +
+    '<div class="es-title">ยังไม่มีรายการในเดือนนี้</div>' +
+    '<div class="es-sub">เริ่มบันทึกรายรับรายจ่ายกันเลย!</div></div>';
+}
 function render(){
   const sorted = [...entries].sort((a,b)=> (b.date||'').localeCompare(a.date||'') || b.id-a.id);
 
@@ -2723,7 +3119,8 @@ function render(){
   document.getElementById('nextMonthBtn').disabled = monthKeys.indexOf(selectedMonthKey) <= 0;
 
   const isCurrent = selectedMonthKey === currentMonthKey();
-  document.getElementById('monthEyebrow').textContent = `Money Diary · ${isCurrent ? 'เดือนนี้' : monthLabel(selectedMonthKey)}`;
+  document.getElementById('monthEyebrow').textContent = (isCurrent ? 'สรุปเดือนนี้' : `สรุปเดือน ${monthLabel(selectedMonthKey)}`);
+  document.getElementById('monthSumLabel').textContent = isCurrent ? '📅 สรุปเดือนนี้' : `📅 สรุปเดือน ${monthLabel(selectedMonthKey)}`;
   document.getElementById('monthTitle').textContent = `รายรับ–รายจ่าย ${monthLabel(selectedMonthKey)}`;
 
   let mi=0, me=0;
@@ -2743,11 +3140,11 @@ function render(){
   const monthEntries = sorted.filter(e=>monthKey(e.date)===selectedMonthKey);
   const listEl = document.getElementById('entryList');
   if(monthEntries.length===0){
-    listEl.innerHTML = `<div class="empty">${isCurrent ? 'ยังไม่มีรายการ — เริ่มบันทึกรายการแรกของคุณด้านบน' : 'ไม่มีรายการในเดือนนี้'}</div>`;
+    listEl.innerHTML = emptyState();
   } else {
     listEl.innerHTML = monthEntries.map(e=>`
       <div class="entry ${e.type}">
-        <div class="dot"></div>
+        <div class="dot cat-ic">${catIcon(e)}</div>
         <div class="meta">
           <div class="cat">${escapeHtml(e.category||'')}${e.note?` · ${escapeHtml(e.note)}`:''}</div>
           <div class="date">${escapeHtml(e.date)}${e.time?` · ${escapeHtml(e.time)} น.`:''}</div>
@@ -2816,7 +3213,7 @@ function handleLaunchAction(){
   const p = new URLSearchParams(location.search);
   if(p.get('action') !== 'scan') return;
   history.replaceState(null, '', location.pathname);
-  if(window.goTab) goTab('add');                      // [v39]
+  if(window.goTab) goTab('home');                     // [v42] ปุ่มเพิ่มสลิปอยู่หน้าหลัก
   const btn = document.querySelector('label.file-btn');
   if(btn){
     btn.scrollIntoView({behavior:'smooth', block:'center'});
