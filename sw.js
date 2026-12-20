@@ -12,7 +12,7 @@
    19) ล้าง timeout, จำกัดรูปที่แชร์, ล้างแคชรูปด้วย caches.delete
    20) ตอบ GET_VERSION */
 
-const VERSION      = 'v50';
+const VERSION      = 'v67';
 const CACHE_NAME   = `sabuchi-${VERSION}`;
 const LIB_CACHE    = 'sabuchi-libs';
 const CACHE_PREFIX = 'sabuchi-';
