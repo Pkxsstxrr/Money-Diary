@@ -540,6 +540,23 @@
   .cat-val{ font:700 11px 'Prompt','Sarabun',sans-serif; color:var(--expense-text); margin-bottom:4px; white-space:nowrap; }
   .cat-bar{ width:70%; max-width:44px; border-radius:10px 10px 3px 3px; background:linear-gradient(180deg,var(--expense),#E3A5A2); }
   .cat-name{ height:32px; width:100%; margin-top:6px; padding-top:6px; border-top:1.5px solid var(--line); text-align:center; font-size:12px; line-height:1.25; color:var(--header); font-weight:600; word-break:break-word; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; box-sizing:content-box; }
+  /* [v70] สรุปตามหมวดหมู่ */
+  .cat-tabs{ display:flex; gap:6px; margin:4px 0 12px; }
+  .cat-tabs button{ flex:1; padding:7px 0; border-radius:999px; border:1.5px solid var(--line); background:transparent;
+    font:600 13px 'Prompt','Sarabun',sans-serif; color:var(--header); cursor:pointer; }
+  .cat-tabs button.active[data-type="expense"]{ background:var(--expense); border-color:var(--expense); color:#fff; }
+  .cat-tabs button.active[data-type="income"]{ background:var(--income); border-color:var(--income); color:#fff; }
+  .cat-pct{ font-size:10px; opacity:.65; margin-bottom:2px; }
+  .cat-chart.income .cat-val{ color:var(--income-text, var(--income)); }
+  .cat-chart.income .cat-bar{ background:var(--income);
+    background:linear-gradient(180deg,var(--income),color-mix(in srgb,var(--income) 55%,#fff)); }
+  .cat-col.others{ cursor:pointer; }
+  .cat-col.others .cat-bar{ opacity:.55; }
+  .cat-others-toggle{ display:block; margin:8px auto 0; padding:4px 12px; border:none; background:transparent;
+    font:600 12px 'Prompt','Sarabun',sans-serif; color:var(--header); opacity:.75; cursor:pointer; }
+  .cat-others-list{ list-style:none; margin:6px 0 0; padding:8px 12px; border-radius:12px; background:rgba(0,0,0,.03); font-size:12px; }
+  .cat-others-list li{ display:flex; justify-content:space-between; gap:10px; padding:3px 0; }
+  .cat-others-list li + li{ border-top:1px dashed var(--line); }
   .link-btn, .ocr-raw summary{ color:var(--header); }
   .thumb{ border-color:var(--line); }
 
@@ -2168,7 +2185,11 @@ body[data-tab="add"] .save-bar {
   </div>
 
   <div class="sheet" data-panel="stats">
-    <h2><span class="h-ic">💸</span> รายจ่ายตามหมวดหมู่ <span id="catSumMonthLabel" class="sub"></span></h2>
+    <h2><span class="h-ic">🗂️</span> สรุปตามหมวดหมู่ <span id="catSumMonthLabel" class="sub"></span></h2>
+    <div class="cat-tabs" id="catSumTabs">
+      <button type="button" data-type="expense" class="active">รายจ่าย</button>
+      <button type="button" data-type="income">รายรับ</button>
+    </div>
     <div id="catSumView"></div>
   </div>
 
@@ -2200,6 +2221,7 @@ body[data-tab="add"] .save-bar {
     <div id="diagView"></div>
     <input type="file" id="restoreInput" accept=".json,application/json" style="display:none;">
     <button type="button" class="mini-btn" id="clearAllBtn" style="margin-top:12px; border-color:var(--expense); color:var(--expense);">ลบข้อมูลทั้งหมด</button>
+    <p id="appVersion" style="font-size:11px; opacity:.6; text-align:center; margin-top:14px;"></p>
   </div>
 
 </div>
@@ -2449,7 +2471,7 @@ const DB = (() => {
 
 <script>
 /* ============ ค่าเริ่มต้น & สถานะ ============ */
-window.__openedViaShare = new URLSearchParams(location.search).has('shared');   // [v25] จดไว้ก่อน loadSharedPhotos ลบ ?shared
+window.__openedViaShare = new URLSearchParams(location.search).get('shared') === '1';   // [v68]
 const SHARE_CACHE_NAME = 'sabuchi-shared-photos';
 const DEFAULT_INCOME_CATS  = ["เงินเดือน","ขายของ","อื่นๆ"];
 const DEFAULT_EXPENSE_CATS = ["อาหาร","เดินทาง","ค่าบ้าน/ค่าเช่า","อื่นๆ"];
@@ -2546,6 +2568,124 @@ const persistEntries = () => queueWrite(() => DB.replaceAll('entries', entries))
 const persistPending = () => queueWrite(() => DB.replaceAll('pending', pendingItems));
 const persistCats    = () => queueWrite(async () => { await DB.kvSet('income_cats', incomeCats); await DB.kvSet('expense_cats', expenseCats); });
 const persistBudgets = () => queueWrite(() => DB.kvSet('budgets', budgets));
+
+/* ===== [v69] เดาหมวดหมู่อัตโนมัติ: จำจากครั้งก่อน → คำในสลิป ===== */
+const CAT_MEMORY_KEY = 'cat_memory';
+const CAT_MEMORY_MAX = 500;
+let catMemory = {};   // { 'expense|ชื่อผู้รับ': { cat, type, key, t } }
+
+// ชื่อหมวดต้องตรงกับในหน้าตั้งค่า ถ้าเปลี่ยนชื่อหมวด ให้แก้ cat ตรงนี้ด้วย
+const CAT_KEYWORDS = [
+  { cat:'อาหาร', words:['grabfood','grab food','lineman','line man','foodpanda','robinhood','shopeefood',
+    '7-eleven','7-11','เซเว่น','cpall','lotus','โลตัส','bigc','บิ๊กซี','makro','แม็คโคร','tops',
+    'familymart','kfc','mcdonald','starbucks','amazon','อเมซอน','ร้านอาหาร','ก๋วยเตี๋ยว','กาแฟ','คาเฟ่','ชานม','ข้าว'] },
+  { cat:'เดินทาง', words:['grab','bolt','bts','mrt','รถไฟฟ้า','ptt','ปตท','บางจาก','bangchak','shell','เชลล์',
+    'caltex','คาลเท็กซ์','esso','ทางด่วน','easypass','mpass','แท็กซี่','taxi','airasia','nokair','การรถไฟ'] },
+  { cat:'ค่าบ้าน/ค่าเช่า', words:['ค่าเช่า','หอพัก','อพาร์ท','apartment','คอนโด','condo','นิติบุคคล',
+    'การไฟฟ้า','การประปา','ค่าไฟ','ค่าน้ำ','3bb','truemove','trueonline','ais','dtac'] },
+];
+
+const catsFor = (type) => type === 'income' ? incomeCats : expenseCats;
+
+// ตัดคำนำหน้า เครื่องหมาย สระบน/ล่าง และวรรณยุกต์ออก เพื่อให้ทนกับ OCR ที่อ่านเพี้ยน
+function normKey(s){
+  return String(s || '').trim().toLowerCase()
+    .replace(/^(นางสาว|นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.|mrs?\.?|ms\.?|miss)\s*/, '')
+    .replace(/[^a-z0-9\u0E00-\u0E7F]/g, '')
+    .replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '');
+}
+
+// รายจ่าย → หาชื่อผู้รับ / รายรับ → หาชื่อผู้โอน
+function extractParty(text, type){
+  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const LABEL = type === 'income'
+    ? /^(จาก|ผู้โอน|ชื่อผู้โอน|(?:from|sender)\b)\s*[:：]?\s*/i
+    : /^(ไปยัง|ไปที่|ถึง|ผู้รับเงิน|ชื่อผู้รับ|ผู้รับ|ชำระให้|ชื่อร้าน|ร้านค้า|(?:to|merchant|payee|biller)\b)\s*[:：]?\s*/i;
+  for (let i = 0; i < lines.length; i++){
+    const m = lines[i].match(LABEL);
+    if (!m) continue;
+    const rest = lines[i].slice(m[0].length).trim();
+    const name = normKey(rest).length >= 3 ? rest : (lines[i + 1] || '');
+    if (normKey(name).length >= 3) return name;
+  }
+  // สลิปที่ไม่มีป้ายกำกับ (เช่น KBank): ชื่อแรก = ผู้โอน, ชื่อที่สอง = ผู้รับ
+  const NAME = /^(นางสาว|นาย|นาง|น\.ส\.|mrs?\b|ms\b|miss\b|บจก|บริษัท|หจก|ร้าน|company)/i;
+  const names = lines.filter(l => NAME.test(l));
+  if (names.length < 2) return '';
+  return type === 'income' ? names[0] : names[1];
+}
+
+function similar(a, b){
+  if (a === b) return 1;
+  const bi = s => { const r = []; for (let i = 0; i < s.length - 1; i++) r.push(s.slice(i, i + 2)); return r; };
+  const A = bi(a), B = bi(b);
+  if (!A.length || !B.length) return 0;
+  const m = new Map(); A.forEach(x => m.set(x, (m.get(x) || 0) + 1));
+  let hit = 0; B.forEach(x => { const n = m.get(x); if (n){ hit++; m.set(x, n - 1); } });
+  return 2 * hit / (A.length + B.length);
+}
+
+function recallCategory(key, type){
+  if (!key || key.length < 3) return null;
+  const exact = catMemory[type + '|' + key];
+  if (exact) return exact.cat;
+  let best = null, score = 0;
+  for (const v of Object.values(catMemory)){
+    if (v.type !== type) continue;
+    const s = similar(v.key, key);
+    if (s > score){ score = s; best = v; }
+  }
+  return score >= 0.8 ? best.cat : null;
+}
+
+function autoCategorize(item){
+  if (!item || item.category) return;              // กรอกเองแล้ว หรือเดาไปแล้ว ไม่ทับ
+  const type = item.type || 'expense';
+  const cats = catsFor(type);
+  const party = extractParty(item.rawText, type);
+  const key = normKey(party);
+  item.payeeName = party;
+
+  const mem = recallCategory(key, type);
+  if (mem && cats.includes(mem)){
+    item.category = mem; item.categorySource = 'memory';
+  } else if (type === 'expense'){
+    const full = normKey(item.rawText);
+    for (const r of CAT_KEYWORDS){
+      if (!cats.includes(r.cat)) continue;
+      const hit = r.words.find(w => {
+        const k = normKey(w);
+        // คำสั้นค้นเฉพาะในชื่อผู้รับ คำยาวค้นทั้งสลิป (กันคำสั้นไปตรงกับเศษ OCR)
+        return (key && key.includes(k)) || (k.length >= 4 && full.includes(k));
+      });
+      if (hit){ item.category = r.cat; item.categorySource = 'keyword'; item.categoryHint = hit; break; }
+    }
+  }
+
+  if (item.category && item.statusText){
+    const why = item.categorySource === 'memory' ? 'จำจากครั้งก่อน' : `เจอคำว่า "${item.categoryHint}"`;
+    const part = ` · หมวด: ${item.category} (${why})`;
+    item.statusText = item.statusText.includes(' — ตรวจสอบก่อนบันทึก')
+      ? item.statusText.replace(' — ตรวจสอบก่อนบันทึก', part + ' — ตรวจสอบก่อนบันทึก')
+      : item.statusText + part;
+  }
+}
+
+function learnCategory(item){
+  // ไม่จำ "อื่นๆ" เพราะเป็นค่าที่แอปใส่ให้เองตอนช่องหมวดว่าง
+  if (!item || !item.category || item.category === 'อื่นๆ' || !item.rawText) return;
+  const type = item.type || 'expense';
+  const key = normKey(extractParty(item.rawText, type));
+  if (key.length < 3) return;
+  catMemory[type + '|' + key] = { cat: item.category, type, key, t: Date.now() };
+  const ks = Object.keys(catMemory);
+  if (ks.length > CAT_MEMORY_MAX){
+    ks.sort((a, b) => catMemory[a].t - catMemory[b].t)
+      .slice(0, ks.length - CAT_MEMORY_MAX)
+      .forEach(k => delete catMemory[k]);
+  }
+}
+const saveCatMemory = () => queueWrite(() => DB.kvSet(CAT_MEMORY_KEY, catMemory));
 const saveEntries = persistEntries;
 const savePending = persistPending;
 const saveCats    = persistCats;
@@ -2970,25 +3110,79 @@ document.getElementById('setBudgetBtn').addEventListener('click', ()=>{
   renderBudget();
 });
 
+/* ===== [v70] สรุปตามหมวดหมู่: สลับรายจ่าย/รายรับ + รวมหมวดเล็กเป็น "อื่นๆ" ===== */
+const CAT_TOP_N     = 5;      // แสดงแท่งแยกได้สูงสุดกี่หมวด
+const CAT_MIN_SHARE = 0.03;   // หมวดที่ยอดต่ำกว่า 3% ของทั้งหมดไปรวมใน "อื่นๆ"
+const CAT_OTHERS    = 'อื่นๆ';
+let catSumType    = 'expense';
+let catOthersOpen = false;
+
+const normCatName = (c) => String(c || '').replace(/\s+/g, ' ').trim() || CAT_OTHERS;
+
 function renderCatSum(){
   const mk = selectedMonthKey;
+  const isInc = catSumType === 'income';
+  const word = isInc ? 'รายรับ' : 'รายจ่าย';
   document.getElementById('catSumMonthLabel').textContent = `· ${monthLabel(mk)}`;
-  const inMonth = entries.filter(e=>e.type==='expense' && monthKey(e.date)===mk);
+  document.querySelectorAll('#catSumTabs button')
+    .forEach(b => b.classList.toggle('active', b.dataset.type === catSumType));
+
   const byCat = {};
-  inMonth.forEach(e=>{ const c = e.category || 'อื่นๆ'; byCat[c] = (byCat[c]||0) + Number(e.amount||0); });
-  const tot = Object.values(byCat).reduce((a,b)=>a+b,0);
-  const sorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  entries.forEach(e => {
+    if (e.type !== catSumType || monthKey(e.date) !== mk) return;
+    const c = normCatName(e.category);
+    byCat[c] = (byCat[c] || 0) + Number(e.amount || 0);
+  });
+  const tot = Object.values(byCat).reduce((a, b) => a + b, 0);
   const view = document.getElementById('catSumView');
-  if(!sorted.length){ view.innerHTML = '<div class="empty">ไม่มีรายจ่ายในเดือนนี้</div>'; return; }
-  const max = sorted[0][1], H = 140;
-  view.innerHTML = `<div class="cat-chart">` + sorted.map(([c,v])=>`
-    <div class="cat-col" title="${escapeHtml(c)}: ${thb(v)} บาท (${(v/tot*100).toFixed(0)}%)">
+  if (!tot){ view.innerHTML = `<div class="empty">ไม่มี${word}ในเดือนนี้</div>`; return; }
+
+  const sorted = Object.entries(byCat).filter(([c]) => c !== CAT_OTHERS).sort((a, b) => b[1] - a[1]);
+  const main = [], small = [];
+  sorted.forEach(([c, v], i) => (i < CAT_TOP_N && v / tot >= CAT_MIN_SHARE ? main : small).push([c, v]));
+  if (small.length === 1 && !byCat[CAT_OTHERS]) main.push(small.pop());   // เหลือหมวดเดียว ไม่ต้องรวม
+
+  const othersItems = [...small];
+  if (byCat[CAT_OTHERS]) othersItems.unshift([`${CAT_OTHERS} (ที่เลือกไว้)`, byCat[CAT_OTHERS]]);
+  const othersSum = othersItems.reduce((a, [, v]) => a + v, 0);
+  const bars = othersSum ? [...main, [CAT_OTHERS, othersSum, true]] : main;
+
+  const max = Math.max(...bars.map(b => b[1])), H = 140;
+  const pct = (v) => { const p = v / tot * 100; return p < 1 ? '<1%' : p.toFixed(0) + '%'; };
+  const canExpand = small.length > 0;
+
+  let html = `<div class="cat-chart${isInc ? ' income' : ''}">` + bars.map(([c, v, isOthers]) => `
+    <div class="cat-col${isOthers && canExpand ? ' others' : ''}" ${isOthers && canExpand ? 'data-others="1"' : ''}
+         title="${escapeHtml(c)}: ${thb(v)} บาท (${pct(v)})">
+      <div class="cat-pct">${pct(v)}</div>
       <div class="cat-val">${thb(v)}</div>
-      <div class="cat-bar" style="height:${Math.max(4, Math.round(v/max*H))}px;"></div>
-      <div class="cat-name">${escapeHtml(c)}</div>
-    </div>`).join('') + `</div>`
-    + `<p class="sub" style="margin-top:6px;">รวมรายจ่าย ${thb(tot)} บาท · หมดกับ "${escapeHtml(sorted[0][0])}" มากที่สุด</p>`;
+      <div class="cat-bar" style="height:${Math.max(4, Math.round(v / max * H))}px;"></div>
+      <div class="cat-name">${escapeHtml(c)}${isOthers && canExpand ? ` (${othersItems.length})` : ''}</div>
+    </div>`).join('') + `</div>`;
+
+  if (canExpand){
+    html += `<button type="button" class="cat-others-toggle" data-others="1">`
+          + `${catOthersOpen ? '▲ ซ่อน' : '▼ ดู'}หมวดที่รวมอยู่ใน "${CAT_OTHERS}"</button>`;
+    if (catOthersOpen){
+      html += `<ul class="cat-others-list">` + othersItems.map(([c, v]) =>
+        `<li><span>${escapeHtml(c)}</span><span>${thb(v)} บาท · ${pct(v)}</span></li>`).join('') + `</ul>`;
+    }
+  }
+
+  const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+  html += `<p class="sub" style="margin-top:6px;">รวม${word} ${thb(tot)} บาท · `
+        + `${isInc ? 'ได้จาก' : 'หมดกับ'} "${escapeHtml(top[0])}" มากที่สุด</p>`;
+  view.innerHTML = html;
 }
+
+document.addEventListener('click', (ev) => {
+  const tab = ev.target.closest('#catSumTabs button');
+  if (tab){
+    if (tab.dataset.type === catSumType) return;
+    catSumType = tab.dataset.type; catOthersOpen = false; renderCatSum(); return;
+  }
+  if (ev.target.closest('#catSumView [data-others]')){ catOthersOpen = !catOthersOpen; renderCatSum(); }
+});
 
 document.getElementById('saveCatsBtn').addEventListener('click', ()=>{
   const inc = document.getElementById('incomeCatEdit').value.split(',').map(s=>s.trim()).filter(Boolean);
@@ -4117,6 +4311,7 @@ document.getElementById('pendingList').addEventListener('click', (e)=>{
       if(!valid || (dupSet.has(item) && !saveDupes)){ keep.push(item); return; }
       const entry = {id:newId(), sig:slipSignature(item), qrKey:item.qrKey||undefined, type:item.type, date:item.date, time:item.time||'', amount:item.amount, category:item.category, note:''};
       entries.push(entry); newlySaved.push(entry);
+      learnCategory(item);                                   // [v69]
       if(item.imageId){
         const url = thumbUrls.get(item.imageId);
         if(url) URL.revokeObjectURL(url);
@@ -4126,6 +4321,7 @@ document.getElementById('pendingList').addEventListener('click', (e)=>{
     });
     pendingItems = keep;
     newlySaved.forEach(persistEntry);
+    if (newlySaved.length) saveCatMemory();                  // [v69]
     persistPending(); renderPending(); render();
     return;
   }
@@ -4148,6 +4344,7 @@ document.getElementById('pendingList').addEventListener('click', (e)=>{
     if(findDuplicateEntry(item) && !confirm('สลิปนี้ดูเหมือนซ้ำกับรายการที่บันทึกไว้แล้ว ต้องการบันทึกซ้ำไหม?')) return;
     const entry = {id:newId(), sig:slipSignature(item), qrKey:item.qrKey||undefined, type:item.type, date:item.date, time:item.time||'', amount:item.amount, category:item.category, note:''};
     entries.push(entry);
+    learnCategory(item); saveCatMemory();                    // [v69]
     dropPendingItem(item);
     persistEntry(entry); persistPending(); renderPending(); render();
   } else if(e.target.classList.contains('discard')){
@@ -4191,7 +4388,9 @@ async function runQueue(){
         console.error('[queue] รูปที่', done, err);
         const it = ocrCurrentItem;
         if (it) {
-          it.statusText = 'อ่านรูปไม่สำเร็จ (ใช้เวลานานเกินไป) กรุณากรอกยอดเอง';
+          it.statusText = (err && err.isTimeout)                         // [v68]
+            ? 'อ่านรูปไม่สำเร็จ (ใช้เวลานานเกินไป) กรุณากรอกยอดเอง'
+            : 'อ่านรูปไม่สำเร็จ กรุณากรอกยอดเอง';
           it.amountNeedsReview = true;
           persistPending(); renderPending();
         }
@@ -4375,6 +4574,7 @@ async function loadSharedPhotos(){
 
   const status = document.getElementById('ocrStatus');
   if(!('caches' in window)){
+    window.__openedViaShare = false;                                     // [v68]
     if(status) status.textContent = 'อุปกรณ์นี้ไม่รองรับการแชร์รูปเข้าแอปโดยตรง กรุณาเลือกรูปจากปุ่มด้านบนแทน';
     return;
   }
@@ -4449,6 +4649,7 @@ async function loadSharedPhotos(){
     if(navigator.serviceWorker && navigator.serviceWorker.controller){
       navigator.serviceWorker.controller.postMessage({ type:'SHARE_CLEAR' });
     }
+    window.__openedViaShare = false;   // [v68] ช่วง OCR ยังทำงาน queueRunning/uploadQueue กันรีโหลดให้แทน
   }
 }
 
@@ -4617,6 +4818,7 @@ async function boot(){
       incomeCats   = await DB.kvGet('income_cats',  [...DEFAULT_INCOME_CATS]);
       expenseCats  = await DB.kvGet('expense_cats', [...DEFAULT_EXPENSE_CATS]);
       budgets      = await DB.kvGet('budgets', {});
+      catMemory    = (await DB.kvGet(CAT_MEMORY_KEY, {})) || {};   // [v69]
       await hydrateThumbs();
       if(m.migrated) toast(`ย้ายข้อมูลเข้าที่เก็บใหม่แล้ว · ${m.stats.entries} รายการ · ${m.stats.images} รูป`, 5000);
       DB.requestPersist().then(ok => { if(ok) renderStorageInfo(); });
@@ -5606,6 +5808,9 @@ boot();
   /* ======================================================================== *
    *  EXPORT
    * ======================================================================== */
+  // [v68] getOcrWorker() เรียกชื่อนี้ แต่เดิมไม่มีใครประกาศไว้ → ค่าพื้นฐาน OCR ไม่ถูกตั้ง
+  window.setOcrBaseParams = setBaseParams;
+
   const API = {
     VERSION, CFG, CLOUD,
     // A
@@ -5740,6 +5945,7 @@ const sourceFiles = new Map();   // pendingId -> File ต้นฉบับ (อ
     if (item.qrKey) tags.push('มี QR');
     item.statusText = `${amountPart} · ${datePart}${foundTime ? ' · เวลา: ' + foundTime : ''}` +
       `${tags.length ? ' · [' + tags.join(', ') + ']' : ''} — ตรวจสอบก่อนบันทึก`;
+    autoCategorize(item);   // [v69]
   }
   window.applyOcrText = applyOcrText;
 
@@ -5950,19 +6156,41 @@ window.processOneFile = async function (file) {
 </script>
 
 <script>
+/* [v68] แสดงเวอร์ชันแอป + SW ในหน้าตั้งค่า เพื่อเช็คว่าแคชค้างหรือไม่ */
+const APP_VERSION = 'v70';
+function showVersions(){
+  const el = document.getElementById('appVersion');
+  if (!el) return;
+  const ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!ctrl){ el.textContent = `แอป ${APP_VERSION} · SW ยังไม่ทำงาน`; return; }
+  el.textContent = `แอป ${APP_VERSION} · SW กำลังตรวจ...`;
+  const ch = new MessageChannel();
+  const t = setTimeout(() => { el.textContent = `แอป ${APP_VERSION} · SW ไม่ตอบ`; }, 2000);
+  ch.port1.onmessage = (ev) => {
+    clearTimeout(t);
+    const sw = (ev.data && ev.data.version) || '?';
+    el.textContent = `แอป ${APP_VERSION} · SW ${sw}` +
+      (sw !== APP_VERSION ? ' — ไม่ตรงกัน ลองปิดแอปแล้วเปิดใหม่' : '');
+  };
+  ctrl.postMessage({ type:'GET_VERSION' }, [ch.port2]);
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     // [v38] ติดตั้งครั้งแรก (ยังไม่มี SW คุมหน้า) ไม่ต้องรีโหลด; รีโหลดเฉพาะตอนเปลี่ยนเวอร์ชัน
     const hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
-    // กำลังรับรูปแชร์ / เขียนข้อมูล / OCR อยู่ → ห้ามรีโหลด (ขึ้นแถบให้กดเองแทน)
+    // กำลังรับรูปแชร์ / เขียนข้อมูล / OCR / แก้รายการ / พิมพ์อยู่ → ห้ามรีโหลด (ขึ้นแถบให้กดเองแทน)
     const busy = () =>
       window.__openedViaShare ||
       pendingWrites > 0 ||
       (typeof queueRunning !== 'undefined' && queueRunning) ||
-      (typeof uploadQueue  !== 'undefined' && uploadQueue.length);
+      (typeof uploadQueue  !== 'undefined' && uploadQueue.length) ||
+      (typeof editingId    !== 'undefined' && editingId != null) ||                 // [v68]
+      /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');      // [v68]
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      showVersions();                                                    // [v68]
       if (!hadController || reloaded) return;
       if (busy()) { showUpdateBanner(); return; }
       reloaded = true;
@@ -5972,15 +6200,20 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js')
       .then(reg => {
         navigator.serviceWorker.ready
-          .then(r => r.active && r.active.postMessage({ type:'WARM_LIBS' })).catch(() => {});   // [v25]
+          .then(r => {
+            if (r.active) r.active.postMessage({ type:'WARM_LIBS' });
+            showVersions();                                              // [v68]
+          }).catch(() => {});
         reg.update().catch(() => {});
-        if (reg.waiting) reg.waiting.postMessage({ type:'SKIP_WAITING' });
+        // [v68] ไม่ต้องส่ง SKIP_WAITING แล้ว — SW เรียก skipWaiting() เองตอน install
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') reg.update().catch(() => {});
         });
       })
       .catch(err => console.error('SW register failed', err));
   });
+} else {
+  showVersions();
 }
 </script>
 </body>

@@ -1,4 +1,4 @@
-/* Money Diary — service worker v50
+/* Money Diary — service worker v70
    สรุปของเดิม (v23–v49): ไม่ใช้ addAll, redirect เป็น absolute URL, รับ POST ที่ / /index.html /share-target,
    ลบเฉพาะแคชของแอปนี้, network-first รอไม่เกิน 4 วิ, เก็บ index.html ชุดเดียว,
    ไม่เก็บหน้าล็อกอิน Wi-Fi, แยก LIB_CACHE, เน็ตตอบ 404/500 → ใช้สำเนาในเครื่อง
@@ -10,9 +10,13 @@
    17) รองรับ opaqueredirect
    18) ไม่ส่ง/ไม่เก็บ opaque ให้คำขอแบบ cors
    19) ล้าง timeout, จำกัดรูปที่แชร์, ล้างแคชรูปด้วย caches.delete
-   20) ตอบ GET_VERSION */
+   20) ตอบ GET_VERSION
+   v68:
+   21) ไม่โหลด tesseract-core แบบ non-LSTM ล่วงหน้าแล้ว (แอปใช้ OEM 1 = LSTM อย่างเดียว)
+   22) activate: ลบไฟล์ core ที่ไม่ใช้ออกจาก LIB_CACHE เพื่อคืนพื้นที่
+   v69–v70: เปลี่ยนเลขเวอร์ชันให้ตรงกับ index.html (ตรรกะเหมือน v68) */
 
-const VERSION      = 'v67';
+const VERSION      = 'v70';
 const CACHE_NAME   = `sabuchi-${VERSION}`;
 const LIB_CACHE    = 'sabuchi-libs';
 const CACHE_PREFIX = 'sabuchi-';
@@ -42,12 +46,16 @@ const OPTIONAL_ASSETS = [
   'https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/worker.min.js',
   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core-simd-lstm.wasm.js',
   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core-lstm.wasm.js',
-  'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core-simd.wasm.js',
-  'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core.wasm.js',
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
   'https://tessdata.projectnaptha.com/4.0.0/tha.traineddata.gz',
   'https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz',
+];
+
+/* [v68] core แบบ non-LSTM ที่เคยโหลดล่วงหน้าไว้ — ลบทิ้งตอน activate */
+const DROPPED_LIBS = [
+  'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core-simd.wasm.js',
+  'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core.wasm.js',
 ];
 
 const RUNTIME_CACHEABLE = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
@@ -113,12 +121,22 @@ async function migrateLibs(oldKeys){
       const c = await caches.open(k);
       for (const req of await c.keys()){
         if (!RUNTIME_CACHEABLE.test(req.url)) continue;
+        if (DROPPED_LIBS.includes(req.url)) continue;              // [v68]
         if (await libs.match(req)) continue;
         const res = await c.match(req);
         if (res) await libs.put(req, res);
       }
     }
   }catch(e){ console.warn('[SW] ย้ายไลบรารีไม่สำเร็จ', e); }
+}
+
+/* [v68] คืนพื้นที่จากไฟล์ core ที่ไม่ได้ใช้ */
+async function dropUnusedLibs(){
+  try{
+    if (!(await caches.has(LIB_CACHE))) return;
+    const libs = await caches.open(LIB_CACHE);
+    await Promise.all(DROPPED_LIBS.map(u => libs.delete(u, { ignoreVary: true })));
+  }catch(_){}
 }
 
 async function carryOverShell(oldKeys){
@@ -148,6 +166,7 @@ self.addEventListener('activate', (e) => {
     await carryOverShell(old);
     await migrateLibs(old);
     await Promise.all(old.map(k => caches.delete(k)));
+    await dropUnusedLibs();                                          // [v68]
     await pruneShareCache();
     await self.clients.claim();
   })());
