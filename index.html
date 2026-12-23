@@ -1928,6 +1928,104 @@ body[data-tab="add"] .save-bar {
 <meta name="apple-mobile-web-app-title" content="Money Diary">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<style>
+/* [v73] หน้าหลัก + หน้าเพิ่มรายการ ให้พอดีจอมือถือ */
+@media (max-width:600px){
+  body:is([data-tab="home"],[data-tab="add"]) .brand-bar{ padding-top:0; }
+  body:is([data-tab="home"],[data-tab="add"]) .wrap{ padding-top:6px; }
+  body[data-tab="add"] .sheet[data-panel="add"]{ margin-top:6px; padding:10px 14px; }
+  body[data-tab="add"] .sheet[data-panel="add"] h2{ margin:0 0 6px; font-size:16px; }
+  body[data-tab="add"] .type-toggle{ margin:0 0 6px; }
+  body[data-tab="add"] .type-toggle button{ padding-top:8px; padding-bottom:8px; }
+  body[data-tab="add"] .sheet[data-panel="add"] .two-col{ margin:0; }
+  body[data-tab="add"] .sheet[data-panel="add"] .field{ margin:0 0 6px; }
+  body[data-tab="add"] .sheet[data-panel="add"] .field label{ margin:0 0 2px; }
+  body[data-tab="add"] .sheet[data-panel="add"] :is(input,select){ padding-top:7px; padding-bottom:7px; height:40px; min-height:0; }
+  body[data-tab="add"] .save-bar{ padding-top:6px; padding-bottom:6px; }
+  body:is([data-tab="home"],[data-tab="add"]) .brand-bar h1{ font-size:24px; line-height:1.2; margin:0; }
+  body[data-tab="add"] .sheet[data-panel="add"] h2{ display:none; }
+  body[data-tab="add"] .sheet[data-panel="add"] :is(input,select){ height:38px; }
+  body[data-tab="add"]{ padding-bottom:calc(162px + env(safe-area-inset-bottom)); }
+}
+</style>
+<style>
+/* [v74] ขยายเนื้อหาให้เต็มความสูงจอ โดยไม่ต้องเลื่อน */
+@media (max-width:600px){
+  body:is([data-tab="home"],[data-tab="add"]){ display:flex; flex-direction:column; box-sizing:border-box; min-height:100vh; min-height:100svh; }
+  body:is([data-tab="home"],[data-tab="add"]) > .wrap{ width:100%; box-sizing:border-box; flex:0 0 auto; }
+  body:is([data-tab="home"],[data-tab="add"]) > .wrap:not(.cover){ padding-top:0; padding-bottom:0; }
+  body[data-tab="home"] > .wrap:has(> [data-panel="home"]:not(.all-time-block)),
+  body[data-tab="add"] > .wrap:has(> [data-panel="add"]){ flex:1 0 auto; display:flex; flex-direction:column; }
+  body:is([data-tab="home"],[data-tab="add"]) > footer{ display:none; }
+  body[data-tab="add"] .sheet[data-panel="add"]{ flex:1 0 auto; display:flex; flex-direction:column; justify-content:space-evenly; }
+}
+@media (max-width:600px) and (min-height:720px){
+  body[data-tab="add"] .sheet[data-panel="add"] h2{ display:flex; }
+  body[data-tab="add"] .sheet[data-panel="add"] :is(input,select){ height:46px; }
+}
+</style>
+<style>
+/* [v76] หน้าหลักแบบที่ 1 ใช้การ์ดและแถวรายการธีมเดียวกับหน้าอื่น */
+@media (max-width:600px){
+  body[data-tab="home"]{ padding-bottom:calc(102px + env(safe-area-inset-bottom)); }
+  body[data-tab="home"] :is(.page-title,.home-add){ display:none; }
+  body[data-tab="home"] .month-nav{ margin:6px 0 0; }
+  body[data-tab="home"] .home-dash{ margin-top:8px; }
+  body[data-tab="home"] .home-dash .balance-row{ margin:0; gap:6px; }
+  body[data-tab="home"] .home-dash .balance-card{ padding:6px 12px; min-height:0; height:auto; }
+  body[data-tab="home"] .home-dash .balance-card.net{ grid-column:1 / -1; order:-1; display:block; }
+  body[data-tab="home"] .sheet[data-panel="home"]:not(.home-recent){ margin-top:8px; padding:6px; }
+  body[data-tab="home"] .sheet[data-panel="home"]:not(.home-recent):not(:has(#pendingList > *)){ background:none; border:0; box-shadow:none; padding:0; backdrop-filter:none; }
+  body[data-tab="home"] .sheet[data-panel="home"]:not(.home-recent) :is(h2,.sub,.ocr-status:empty){ display:none; }
+  body[data-tab="home"] .picker-row{ margin:0; }
+  body[data-tab="home"] .picker-row .file-btn{ width:100%; box-sizing:border-box; text-align:center; padding:9px; }
+  body[data-tab="home"] .home-recent{ flex:1 0 auto; display:flex; flex-direction:column; margin-top:8px; padding:6px 12px; }
+  body[data-tab="home"] .home-recent h2{ margin:0; font-size:16px; }
+  body[data-tab="home"] .home-recent .entry{ margin:0; padding:2px 0; min-height:0; background:none; box-shadow:none; border:0; }
+  body[data-tab="home"] .home-recent .entry .dot{ width:28px; height:28px; min-width:28px; }
+}
+.hd-bar{ display:flex; height:6px; margin-top:4px; border-radius:6px; overflow:hidden; background:rgba(103,52,61,.12); }
+.hd-bar #homeBarIn{ background:var(--income); } .hd-bar #homeBarOut{ background:var(--expense); }
+.hr-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+#homeRecent{ flex:1; display:flex; flex-direction:column; justify-content:space-evenly; }
+.hr-empty{ text-align:center; font-size:13px; color:#8c5a61; }
+.hr-head button{ border:1px solid rgba(190,120,100,.35); border-radius:999px; background:rgba(255,255,255,.55); color:#67343d; font:inherit; font-size:12px; padding:6px 12px; white-space:nowrap; }
+@media (max-width:600px) and (min-height:720px){
+  body[data-tab="home"] .home-dash .balance-card{ padding:12px 14px; }
+  body[data-tab="home"] .home-dash .balance-card.net .num{ font-size:36px; }
+  body[data-tab="home"] .picker-row .file-btn{ padding:18px; }
+  body[data-tab="home"] .home-recent .entry{ padding:6px 0; }
+}
+</style>
+<style>
+/* [v77] หน้าตั้งค่า */
+body[data-tab="settings"]{ padding-bottom:calc(102px + env(safe-area-inset-bottom)); }
+.sheet.st-card{ margin-top:8px; padding:10px 14px; }
+.st-head{ display:flex; justify-content:space-between; align-items:center; color:#67343d; min-height:30px; }
+.st-pill{ font-size:11px; border:1px solid rgba(190,120,100,.3); border-radius:999px; padding:3px 9px; background:#fff8; }
+.st-two{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+.st-btn{ min-height:42px; border-radius:999px; border:1px solid rgba(190,120,100,.35); background:rgba(255,255,255,.6); color:#67343d; font:inherit; font-weight:600; font-size:14px; padding:0 16px; }
+.st-btn.main{ background:linear-gradient(135deg,#f8d8cd,#efb9a6); }
+.st-link{ background:none; border:0; color:#8c4a52; font:inherit; font-size:13px; min-height:34px; padding:0 6px; text-decoration:underline; }
+.st-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.st-chip{ border:0; border-radius:999px; background:#f7ddd4; color:#67343d; font:inherit; font-size:13px; padding:5px 12px; }
+button.st-chip{ min-height:38px; }
+.st-rest{ display:flex; flex-direction:column; gap:4px; margin-top:8px; }
+.st-foot{ display:flex; justify-content:space-between; align-items:center; }
+#appVersion{ font-size:11px; opacity:.6; margin:0; }
+.st-btn.danger{ align-self:center; margin-top:14px; color:#a93f45; border-color:#c96a6f; }
+.st-dlg{ width:min(320px,86vw); border:0; border-radius:20px; padding:16px; background:#fff6f0; color:#67343d; }
+.st-dlg::backdrop{ background:rgba(60,25,30,.45); }
+.st-dlg h3{ margin:0 0 10px; }
+.st-dlg > .st-btn{ width:100%; margin-top:10px; }
+.st-add{ display:flex; gap:6px; margin-top:12px; }
+.st-add input{ flex:1; min-width:0; font-size:16px; border-radius:12px; border:1px solid #ddb9ae; padding:8px; }
+body[data-tab="settings"] .wrap{ padding-bottom:0; }
+body[data-tab="settings"] .sheet.st-card{ margin-top:6px; padding:8px 14px; }
+body[data-tab="settings"] .st-rest{ margin-top:6px; gap:2px; }
+body[data-tab="settings"] .st-rest .st-btn{ min-height:40px; }
+body[data-tab="settings"] .st-btn.danger{ margin-top:8px; }
+</style>
 </head>
 <body>
 <svg class="bg-art" viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -2076,7 +2174,7 @@ body[data-tab="add"] .save-bar {
     </div>
   </div>
 
-  <div class="all-time-block" data-panel="home">
+  <div class="all-time-block" data-panel="stats">
     <div class="section-label">📊 สะสมทั้งหมด</div>
     <div class="balance-row">
     <div class="balance-card income small">
@@ -2101,15 +2199,38 @@ body[data-tab="add"] .save-bar {
     <button type="button" class="add-cta" id="homeAddBtn"><span class="add-cta-ic"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span>เพิ่มรายการใหม่</button>
   </div>
 
+  <div class="home-dash" data-panel="home">
+    <div class="balance-row">
+      <div class="balance-card net">
+        <div class="card-top"><span class="bc-icon"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span><div class="label" id="homeNetLabel">คงเหลือ</div></div>
+        <div class="num-row"><div class="num" id="homeNet">0</div><div class="unit">บาท</div></div>
+        <div class="hd-bar"><i id="homeBarIn"></i><i id="homeBarOut"></i></div>
+      </div>
+      <div class="balance-card income">
+        <div class="card-top"><span class="bc-icon"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></span><div class="label">รายรับ</div></div>
+        <div class="num-row"><div class="num" id="homeIncome">0</div><div class="unit">บาท</div></div>
+      </div>
+      <div class="balance-card expense">
+        <div class="card-top"><span class="bc-icon"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span><div class="label">รายจ่าย</div></div>
+        <div class="num-row"><div class="num" id="homeExpense">0</div><div class="unit">บาท</div></div>
+      </div>
+    </div>
+  </div>
+
   <div class="sheet" data-panel="home">
     <h2><span class="h-ic">📷</span> เพิ่มจากรูปสลิป</h2>
     <p class="sub">เชื่อมโยงและสรุปจากแกลลอรี่ ระบบจะลองอ่าน "ยอดรวม/จำนวนเงิน" และ "วันที่บนสลิป" ให้อัตโนมัติ</p>
     <div class="picker-row">
-      <label class="file-btn" for="fileInput">🖼️ เลือกรูปจากแกลลอรี่ (เลือกได้หลายรูป)</label>
+      <label class="file-btn" for="fileInput">📷 เพิ่มจากรูปสลิป (หลายรูป)</label>
     </div>
     <input type="file" id="fileInput" accept="image/*" multiple>
     <div class="ocr-status" id="ocrStatus"></div>
     <div id="pendingList"></div>
+  </div>
+
+  <div class="sheet home-recent" data-panel="home">
+    <div class="hr-head"><h2><span class="h-ic">📒</span> รายการล่าสุด</h2><button type="button" class="mini-btn-sm" onclick="document.querySelector('[data-go=list]').click()">ดูทั้งหมด ›</button></div>
+    <div id="homeRecent"></div>
   </div>
 
   <div class="sheet" data-panel="add">
@@ -2193,44 +2314,52 @@ body[data-tab="add"] .save-bar {
     <div id="catSumView"></div>
   </div>
 
-  <div class="sheet settings-compact" data-panel="settings">
-    <h2 class="h2-sm"><span class="h-ic sm-ic tiny-badge">⚙️</span> ตั้งค่า</h2>
-    <div class="field">
-      <label>หมวดหมู่รายรับ (คั่นด้วยคอมม่า)</label>
-      <textarea id="incomeCatEdit" rows="1"></textarea>
-    </div>
-    <div class="field">
-      <label>หมวดหมู่รายจ่าย (คั่นด้วยคอมม่า)</label>
-      <textarea id="expenseCatEdit" rows="1"></textarea>
-    </div>
-    <button type="button" class="mini-btn" id="saveCatsBtn">บันทึกหมวดหมู่</button>
-    <hr style="border:0; border-top:1px solid var(--line); margin:14px 0;">
-    <div class="field">
-      <label>Cloud OCR (ไม่บังคับ) — URL ของ proxy ของคุณเอง</label>
-      <input type="url" id="cloudEndpointInput" placeholder="https://your-worker.workers.dev/">
-    </div>
-    <button type="button" class="mini-btn" id="saveCloudBtn">บันทึก Cloud OCR</button>
-    <div class="storage-info" style="margin-top:6px;">เมื่อเปิดใช้ รูปสลิปจะออกจากเครื่องเฉพาะตอนกดปุ่ม "ส่งอ่านด้วย cloud OCR" และต้องยืนยันทุกครั้ง · ห้ามใส่ API key ในหน้านี้ ให้เก็บไว้ที่ proxy · เว้นว่างเพื่อปิด</div>
-    <hr style="border:0; border-top:1px solid var(--line); margin:14px 0;">
+  <div class="sheet st-card" data-panel="settings">
+    <div class="st-head"><b>🗄️ ข้อมูลในเครื่อง</b><span class="st-pill">🔒 เก็บในเครื่อง</span></div>
     <div id="storageInfo" class="storage-info"></div>
-    <div class="link-row">
-      <button type="button" class="link-btn" id="backupBtn">สำรองข้อมูล (JSON)</button>
-      <button type="button" class="link-btn" id="restoreBtn">กู้คืนจากไฟล์ JSON</button>
-      <button type="button" class="link-btn" id="diagBtn">ตรวจสอบระบบแชร์รูป</button>
+    <div class="st-two">
+      <button type="button" class="st-btn main" id="backupBtn">⬇ สำรองข้อมูล</button>
+      <button type="button" class="st-btn" id="restoreBtn">⬆ กู้คืนไฟล์</button>
     </div>
-    <div id="diagView"></div>
     <input type="file" id="restoreInput" accept=".json,application/json" style="display:none;">
-    <button type="button" class="mini-btn" id="clearAllBtn" style="margin-top:12px; border-color:var(--expense); color:var(--expense);">ลบข้อมูลทั้งหมด</button>
-    <p id="appVersion" style="font-size:11px; opacity:.6; text-align:center; margin-top:14px;"></p>
+  </div>
+
+  <div class="sheet st-card" data-panel="settings">
+    <div class="st-head"><b>รายรับ</b><button type="button" class="st-link" data-cat="income">แก้ไข</button></div>
+    <div class="st-chips" id="incomeChips"></div>
+    <div class="st-head"><b>รายจ่าย</b><button type="button" class="st-link" data-cat="expense">แก้ไข</button></div>
+    <div class="st-chips" id="expenseChips"></div>
+    <div hidden><textarea id="incomeCatEdit"></textarea><textarea id="expenseCatEdit"></textarea><button type="button" id="saveCatsBtn"></button></div>
+  </div>
+
+  <div class="st-rest" data-panel="settings">
+    <button type="button" class="st-btn" id="sysBtn">🔧 ตรวจสอบระบบ</button>
+    <div class="st-foot"><button type="button" class="st-link" id="slipHelpBtn">วิธีใช้งานสลิป</button><span id="appVersion"></span></div>
+    <button type="button" class="st-btn danger" id="clearAllBtn">🗑 ลบข้อมูลทั้งหมด</button>
   </div>
 
 </div>
 
-<div class="wrap" data-panel="settings">
-  <div class="ocr-note ocr-note-bottom">เบราว์เซอร์เปิดแอปแกลลอรี่ให้เลือกรูปเองไม่ได้โดยอัตโนมัติ (ข้อจำกัดด้านความเป็นส่วนตัวของมือถือ) ต้องกดปุ่มเพื่อเลือกรูปทุกครั้ง จากนั้นระบบจะเดา "ยอดเงิน" และ "วันที่บนสลิป" ให้อัตโนมัติ — กรุณาตรวจสอบก่อนกด "บันทึก" เสมอ</div>
-</div>
+<dialog id="catDlg" class="st-dlg">
+  <h3 id="catDlgTitle"></h3>
+  <div class="st-chips" id="catDlgList"></div>
+  <div class="st-add"><input id="catNew" type="text" placeholder="ชื่อหมวดหมู่ใหม่" maxlength="30"><button type="button" class="st-btn main" id="catAddBtn">เพิ่ม</button></div>
+  <button type="button" class="st-btn" data-close>เสร็จ</button>
+</dialog>
+<dialog id="sysDlg" class="st-dlg">
+  <h3>ตรวจสอบระบบ</h3>
+  <div id="sysList" aria-live="polite"></div>
+  <button type="button" class="st-btn" id="sysCopy">คัดลอกผลตรวจ</button>
+  <button type="button" class="st-btn" id="diagBtn">รายละเอียดการแชร์รูป</button>
+  <div id="diagView"></div>
+  <button type="button" class="st-btn main" data-close>ปิด</button>
+</dialog>
+<dialog id="slipDlg" class="st-dlg">
+  <p>เบราว์เซอร์เปิดแกลลอรี่เองไม่ได้ ต้องกดปุ่มเลือกรูปทุกครั้ง ระบบจะเดา "ยอดเงิน" และ "วันที่บนสลิป" ให้ กรุณาตรวจก่อนกด "บันทึก" เสมอ</p>
+  <button type="button" class="st-btn" data-close>ปิด</button>
+</dialog>
 
-<footer class="hint" data-panel="home settings">ข้อมูลถูกบันทึกไว้ในเครื่องของคุณ (ส่วนตัว ไม่แชร์ให้ใครเห็น)</footer>
+<footer class="hint" data-panel="home">ข้อมูลถูกบันทึกไว้ในเครื่องของคุณ (ส่วนตัว ไม่แชร์ให้ใครเห็น)</footer>
 
 <div class="save-bar">
   <div class="wrap" style="display:flex; gap:8px;">
@@ -2556,6 +2685,7 @@ if(bc) bc.onmessage = async (ev) => {
   await dbReadyPromise; await writeChain;
   try{
     entries = await DB.getAll('entries');
+    catMemory = (await DB.kvGet(CAT_MEMORY_KEY, {})) || {};   // [v72] กันแท็บเก่าเขียนความจำเดิมกลับ
     syncLastId();
     if(editingId != null && !entries.some(x => x.id === editingId)) cancelEdit();
     render();
@@ -2772,7 +2902,48 @@ function updateCatList(){
 function refreshCatEditors(){
   document.getElementById('incomeCatEdit').value = incomeCats.join(', ');
   document.getElementById('expenseCatEdit').value = expenseCats.join(', ');
+  renderCatChips();
 }
+/* [v77] ป้ายหมวดหมู่ + หน้าต่างแก้ไข (บันทึกผ่านปุ่ม saveCatsBtn เดิม) */
+let catDlgType = 'expense';
+function renderCatChips(){
+  const chip = c => `<span class="st-chip">${escapeHtml(c)}</span>`;
+  for(const [id, list] of [['incomeChips', incomeCats], ['expenseChips', expenseCats]]){
+    document.getElementById(id).innerHTML = list.slice(0, list.length > 3 ? 2 : 3).map(chip).join('') +
+      (list.length > 3 ? chip(`+${list.length-2} อื่นๆ`) : '');
+  }
+  const list = catDlgType === 'income' ? incomeCats : expenseCats;
+  document.getElementById('catDlgList').innerHTML = list.map((c,i)=>
+    `<button type="button" class="st-chip" data-i="${i}" aria-label="ลบ ${escapeHtml(c)}">${escapeHtml(c)} ✕</button>`).join('');
+}
+function commitCats(list){
+  document.getElementById(catDlgType+'CatEdit').value = list.join(', ');
+  document.getElementById('saveCatsBtn').click();
+  setTimeout(renderCatChips, 0);
+}
+document.addEventListener('click', e=>{
+  const edit = e.target.closest('[data-cat]'), del = e.target.closest('#catDlgList [data-i]');
+  if(edit){
+    catDlgType = edit.dataset.cat;
+    document.getElementById('catDlgTitle').textContent = 'หมวดหมู่' + (catDlgType==='income' ? 'รายรับ' : 'รายจ่าย');
+    refreshCatEditors(); document.getElementById('catDlg').showModal();
+  }
+  if(del){
+    const list = [...(catDlgType==='income' ? incomeCats : expenseCats)];
+    if(list.length < 2){ alert('ต้องเหลืออย่างน้อย 1 หมวด'); return; }
+    const i = Number(del.dataset.i);
+    if(confirm(`ลบหมวด "${list[i]}"? (รายการเดิมไม่ถูกลบ)`)){ list.splice(i,1); commitCats(list); }
+  }
+  if(e.target.closest('#catAddBtn')){
+    const inp = document.getElementById('catNew'), name = inp.value.replace(/,/g,' ').trim();
+    const list = catDlgType==='income' ? incomeCats : expenseCats;
+    if(!name) return;
+    if(list.includes(name)){ alert('มีหมวดนี้แล้ว'); return; }
+    inp.value = ''; commitCats([...list, name]);
+  }
+  if(e.target.closest('#slipHelpBtn')) document.getElementById('slipDlg').showModal();
+  if(e.target.closest('[data-close]')) e.target.closest('dialog').close();
+});
 
 document.querySelectorAll('.type-toggle button').forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -2793,13 +2964,15 @@ document.getElementById('saveBtn').addEventListener('click', ()=>{
   const category = $('fCategory').value.trim() || 'อื่นๆ';
   const note = $('fNote').value.trim();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0 || amount > 1e9){
-    $('ocrStatus').textContent = 'กรุณาใส่วันที่และจำนวนเงินให้ถูกต้อง';
+    toast('กรุณาใส่วันที่และจำนวนเงินให้ถูกต้อง');   // [v71] เดิมขึ้นในแท็บหน้าหลักที่ถูกซ่อน
+    $(/^\d{4}-\d{2}-\d{2}$/.test(date) ? 'fAmount' : 'fDate').focus();
     return;
   }
   let saved;
+  const wasEdit = editingId != null;
   if(editingId != null){
     const idx = entries.findIndex(e => e.id === editingId);
-    if(idx === -1){ cancelEdit(); $('ocrStatus').textContent = 'รายการนี้ถูกลบไปแล้ว'; return; }
+    if(idx === -1){ cancelEdit(); toast('รายการนี้ถูกลบไปแล้ว'); return; }
     const old = entries[idx];
     saved = { ...old, type:currentType, date, time, amount, category, note };
     const keyChanged = old.date !== date || Number(old.amount) !== amount;
@@ -2815,7 +2988,9 @@ document.getElementById('saveBtn').addEventListener('click', ()=>{
     saved = { id:newId(), ...draft };
     entries.push(saved);
   }
-  persistEntry(saved);
+  persistEntry(saved).then(ok => {   // [v71] ยืนยันเฉพาะเมื่อเขียนลงเครื่องสำเร็จ
+    if(ok) toast(`${wasEdit ? 'อัปเดตแล้ว' : 'บันทึกแล้ว'} · ${category} ${thb(amount)} บาท`);
+  });
   $('fAmount').value = ''; $('fTime').value = ''; $('fNote').value = '';
   $('ocrStatus').textContent = '';
   render();
@@ -3013,15 +3188,21 @@ function importParseTime(v) {
 }
 function importParseAmount(v){
   if(typeof v === 'number') return v;
-  const s = String(v==null?'':v).replace(/[,฿\s]/g,'');
+  const s = String(v==null?'':v).replace(/[,฿\s]/g,'').replace(/^\((.*)\)$/,'-$1');   // (120.00) = -120
   const n = parseFloat(s);
   return isNaN(n) ? 0 : n;
 }
-function importParseType(v, amount){
+function importTypeText(v){   // [v72] ประเภทที่ระบุไว้ในไฟล์ ('' = ไม่ได้ระบุ)
   const s = String(v||'').trim().toLowerCase();
   if(/^(income|รายรับ|รับ|\+)/.test(s)) return 'income';
   if(/^(expense|รายจ่าย|จ่าย|-)/.test(s)) return 'expense';
-  return amount < 0 ? 'income' : 'expense';
+  return '';
+}
+function importParseType(v, amount, signed){
+  const typed = importTypeText(v);
+  if(typed) return typed;
+  if(amount < 0) return 'expense';          // [v71] ติดลบ = รายจ่าย
+  return signed ? 'income' : 'expense';     // ไฟล์ที่มียอดติดลบปนอยู่ → ยอดบวก = รายรับ
 }
 function importExcelFile(file){
   const reader = new FileReader();
@@ -3043,6 +3224,10 @@ function importExcelFile(file){
       }
       let added = 0, skipped = 0, dup = 0;
       const fresh = [];
+      // [v72] ดูเฉพาะแถวที่จะถูกนำเข้าจริงและไม่ได้ระบุประเภท
+      const signed = rows.slice(1).some(r => r && importParseAmount(r[colMap.amount]) < 0 &&
+        importParseDate(r[colMap.date], {is1904}) &&
+        !importTypeText(colMap.type!==undefined ? r[colMap.type] : ''));
       rows.slice(1).forEach((r, i)=>{
         if(!r || r.every(c=>c==='' || c==null)) return;
         const amount = importParseAmount(r[colMap.amount]);
@@ -3050,7 +3235,7 @@ function importExcelFile(file){
         if(!date || !amount){ skipped++; return; }
         const rec = {
           id: newId(),
-          type: importParseType(colMap.type!==undefined ? r[colMap.type] : '', amount),
+          type: importParseType(colMap.type!==undefined ? r[colMap.type] : '', amount, signed),
           date,
           time: colMap.time!==undefined ? importParseTime(r[colMap.time]) : '',
           amount: Math.abs(amount),
@@ -3199,15 +3384,12 @@ document.getElementById('saveCatsBtn').addEventListener('click', ()=>{
 async function renderStorageInfo(){
   const el = document.getElementById('storageInfo');
   if(!el) return;
-  let html = `📦 ${entries.length} รายการ · ${pendingItems.length} รูปรอตรวจสอบ`;
+  let text = `${entries.length} รายการ` + (pendingItems.length ? ` · ${pendingItems.length} รูปรอตรวจ` : '');
   const est = await DB.estimate();
-  if(est && est.quota){
-    const mb = n => (n/1048576).toFixed(n > 10485760 ? 0 : 1);
-    html += `<br><span style="font-size:12px;">ใช้พื้นที่ ${mb(est.usage)} MB จากโควตาราว ${mb(est.quota)} MB (${(est.usage/est.quota*100).toFixed(1)}%)</span>`;
-  }
+  if(est && est.usage != null) text += ` · ${(est.usage/1048576).toFixed(1)} MB`;
   let persisted = false;
   try{ persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false; }catch(e){}
-  html += `<br><span style="font-size:12px;">โหมดเก็บถาวร: ${persisted ? 'เปิดอยู่ ✓' : 'ยังไม่เปิด — แนะนำให้สำรองข้อมูลเป็นระยะ'}</span>`;
+  const html = text + (persisted ? '' : ' · ควรสำรองเป็นระยะ');
   el.innerHTML = html;
 }
 
@@ -3275,7 +3457,7 @@ document.getElementById('backupBtn').addEventListener('click', async ()=>{
   }
   const backup = {
     version: 2, exportedAt: new Date().toISOString(),
-    entries, pendingItems, images, incomeCats, expenseCats, budgets
+    entries, pendingItems, images, incomeCats, expenseCats, budgets, catMemory
   };
   const blob = new Blob([JSON.stringify(backup)], {type:'application/json'});
   if(await downloadBlob(blob, `Money-Diary-backup-${localDateStr(new Date())}.json`)){
@@ -3301,6 +3483,15 @@ function sanitizeEntry(x){
 // กุญแจ "แน่ใจว่าเป็นสลิปใบเดียวกัน" = QR หรือเลขอ้างอิงสลิป เท่านั้น
 // (sig ของรายการที่กรอกเอง = วัน|เวลา|ยอด|หมวด|โน้ต ซ้ำกันได้ตามปกติ เช่นกาแฟ 2 แก้ววันเดียวกัน จึงห้ามใช้ตัดซ้ำ)
 const strongKeys = x => [x.qrKey, isRefSig(x.sig) ? x.sig : ''].filter(Boolean);
+/* [v71] รวมความจำหมวดหมู่จากไฟล์สำรอง: ตัวที่ใหม่กว่าชนะ */
+function restoreCatMemory(src, base){
+  const out = { ...base };
+  for(const [k, v] of Object.entries(Array.isArray(src) ? {} : src || {})){
+    if(!k.includes('|') || !v || typeof v.cat !== 'string' || typeof v.key !== 'string') continue;
+    if(!out[k] || (Number(v.t) || 0) > (Number(out[k].t) || 0)) out[k] = { cat:v.cat, type:v.type === 'income' ? 'income' : 'expense', key:v.key, t:Number(v.t) || 0 };
+  }
+  return Object.fromEntries(Object.entries(out).sort((a, b) => b[1].t - a[1].t).slice(0, CAT_MEMORY_MAX));
+}
 const BAD_FILE = 'ไฟล์สำรองไม่ถูกต้อง กรุณาตรวจสอบว่าเป็นไฟล์ JSON ที่สร้างจากปุ่ม "สำรองข้อมูล"';
 
 document.getElementById('restoreInput').addEventListener('change', async (e)=>{
@@ -3325,7 +3516,8 @@ document.getElementById('restoreInput').addEventListener('change', async (e)=>{
   }
 
   const before = { entries: entries.slice(), pendingItems: pendingItems.slice(),
-                   incomeCats: [...incomeCats], expenseCats: [...expenseCats], budgets: {...budgets} };
+                   incomeCats: [...incomeCats], expenseCats: [...expenseCats], budgets: {...budgets},
+                   catMemory: {...catMemory} };
   const addedImgs = [], wasLocked = writeLocked;
 
   try{
@@ -3380,9 +3572,10 @@ document.getElementById('restoreInput').addEventListener('change', async (e)=>{
     if(Array.isArray(data.expenseCats) && data.expenseCats.length)
       expenseCats = merge ? uniq([...expenseCats, ...data.expenseCats]) : data.expenseCats;
     if(data.budgets) budgets = {...budgets, ...data.budgets};
+    if(data.catMemory) catMemory = restoreCatMemory(data.catMemory, merge ? catMemory : {});   // [v71]
 
     writeLocked = false;   // [v25] ผู้ใช้สั่งแทนที่เอง → เปิดให้เขียนได้
-    const oks = [await persistEntries(), await persistPending(), await persistCats(), await persistBudgets()];
+    const oks = [await persistEntries(), await persistPending(), await persistCats(), await persistBudgets(), await saveCatMemory()];
     if(oks.includes(false)) throw new Error('เขียนลงเครื่องไม่สำเร็จ');
 
     refreshCatEditors(); updateCatList(); render(); renderPending();
@@ -3401,19 +3594,19 @@ document.getElementById('restoreInput').addEventListener('change', async (e)=>{
           (dupes ? ` · ข้ามที่ซ้ำ ${dupes}` : '') + (bad ? ` · ข้ามข้อมูลเสีย ${bad}` : ''),
       10000, { label:'เลิกทำ', fn: async () => {
         undone = true;
-        ({ entries, pendingItems, incomeCats, expenseCats, budgets } = before);
+        ({ entries, pendingItems, incomeCats, expenseCats, budgets, catMemory } = before);
         addedImgs.forEach(id => {
           if(before.pendingItems.some(p => p.imageId === id)) return;
           queueWrite(() => DB.deleteImage(id));
           const u = thumbUrls.get(id); if(u){ URL.revokeObjectURL(u); thumbUrls.delete(id); }
         });
         syncLastId();
-        await persistEntries(); await persistPending(); await persistCats(); await persistBudgets();
+        await persistEntries(); await persistPending(); await persistCats(); await persistBudgets(); await saveCatMemory();
         refreshCatEditors(); updateCatList(); render(); renderPending();
       }});
   }catch(err){
     console.error(err);
-    ({ entries, pendingItems, incomeCats, expenseCats, budgets } = before);   // คืนค่าในหน่วยความจำให้ตรงกับของเดิมในเครื่อง
+    ({ entries, pendingItems, incomeCats, expenseCats, budgets, catMemory } = before);   // คืนค่าในหน่วยความจำให้ตรงกับของเดิมในเครื่อง
     writeLocked = wasLocked;
     addedImgs.forEach(id => queueWrite(() => DB.deleteImage(id)));
     syncLastId();
@@ -3430,9 +3623,10 @@ document.getElementById('clearAllBtn').addEventListener('click', async ()=>{
   _lastId = 0;
   pendingItems = [];
   budgets = {};
+  catMemory = {};   // [v71]
   thumbUrls.forEach(u => URL.revokeObjectURL(u));
   thumbUrls.clear();
-  await persistEntries(); await persistPending(); await persistBudgets();
+  await persistEntries(); await persistPending(); await persistBudgets(); await saveCatMemory();
   await queueWrite(() => DB.clearImages());
   render(); renderPending();
   toast('ลบข้อมูลทั้งหมดแล้ว');
@@ -4701,6 +4895,19 @@ function render(){
   document.getElementById('monthIncome').textContent = thb(mi/100);
   document.getElementById('monthExpense').textContent = thb(me/100);
   document.getElementById('monthNet').textContent = thb((mi-me)/100);
+  // [v75] หน้าหลัก: ยอดของเดือนที่เลือก + 3 รายการล่าสุด
+  document.getElementById('homeNetLabel').textContent = `คงเหลือ (${monthLabel(selectedMonthKey)})`;
+  document.getElementById('homeNet').textContent = thb((mi-me)/100);
+  document.getElementById('homeIncome').textContent = thb(mi/100);
+  document.getElementById('homeExpense').textContent = thb(me/100);
+  document.getElementById('homeBarIn').style.width = (mi+me ? mi/(mi+me)*100 : 0) + '%';
+  document.getElementById('homeBarOut').style.width = (mi+me ? me/(mi+me)*100 : 0) + '%';
+  document.getElementById('homeRecent').innerHTML = sorted.filter(e=>monthKey(e.date)===selectedMonthKey).slice(0,3).map(e=>`
+    <div class="entry ${e.type}">
+      <div class="dot cat-ic">${catIcon(e)}</div>
+      <div class="meta"><div class="cat">${escapeHtml(e.category||'')}${e.note?` · ${escapeHtml(e.note)}`:''}</div></div>
+      <div class="amt">${e.type==='income'?'+':'-'}${thb(e.amount)}</div>
+    </div>`).join('') || '<div class="hr-empty">ยังไม่มีรายการในเดือนนี้</div>';
   document.getElementById('allTimeIncome').textContent = thb(allIncome/100);
   document.getElementById('allTimeExpense').textContent = thb(allExpense/100);
   document.getElementById('allTimeNet').textContent = thb((allIncome-allExpense)/100);
@@ -4883,12 +5090,6 @@ boot();
     DEBUG          : true,
   };
 
-  const CLOUD = {
-    enabled  : false,          // ★ เปิดเมื่อตั้ง proxy เสร็จ
-    endpoint : '/api/ocr',
-    timeoutMs: 20000,
-    maxSide  : 2400,
-  };
 
   const log  = (...a) => CFG.DEBUG && console.log('[suite]', ...a);
   const warn = (...a) => console.warn('[suite]', ...a);
@@ -5637,23 +5838,6 @@ boot();
     return new Promise(res => out.toBlob(res, 'image/png'));
   }
 
-  async function cloudOcr(target) {
-    if (!CLOUD.enabled) { warn('cloud OCR ปิดอยู่ — ตั้ง SABUCHI_OCR.CLOUD.enabled = true'); return null; }
-    const blob = (target && target.getContext)
-      ? await blobFromCanvas(target, CLOUD.maxSide) : target;
-    const fd = new FormData();
-    fd.append('file', blob, 'slip.png');
-
-    const ac = new AbortController();
-    const t  = setTimeout(() => ac.abort(), CLOUD.timeoutMs);
-    try {
-      const r = await fetch(CLOUD.endpoint, { method:'POST', body:fd, signal:ac.signal });
-      if (!r.ok) throw new Error('HTTP '+r.status);
-      const j = await r.json();
-      return { text:j.text||'', engine:j.engine||'cloud' };
-    } catch (e) { warn('cloud OCR ล้มเหลว', e); return null; }
-    finally { clearTimeout(t); }
-  }
 
   /* ======================================================================== *
    *  PART F — scanSlip()  ตัวรวมทุกชั้น
@@ -5703,7 +5887,7 @@ boot();
       date:null, dateConfidence:0, dateNeedsReview:true,
       monthCandidates:[], monthToken:'', dateNote:'',
       qrRaw:null, qrKey:null, dedupeKey:null,
-      meanConf:0, voted:null, canDeepScan:CLOUD.enabled,
+      meanConf:0, voted:null, canDeepScan:false,
     };
 
     /* ---- ชั้น 4: QR ---- */
@@ -5783,27 +5967,6 @@ boot();
     return out;
   }
 
-  /** ชั้น 5 — อ่านซ้ำแบบละเอียด แล้วคืนผลชุดเดียวกับ scanSlip */
-  async function deepScan(canvasOrBlob) {
-    const r = await cloudOcr(canvasOrBlob);
-    if (!r) return null;
-    const text  = normalizePipeline(r.text);
-    const lines = text.split('\n');
-    const a = extractAmount(lines) || {};
-    const d = (typeof G.matchDateFuzzy === 'function') ? (G.matchDateFuzzy(text)||{}) : {};
-    return {
-      engine:r.engine, ocrText:text,
-      amount: a.value != null ? a.value : null,
-      amountConfidence: a.value ? 97 : 0,
-      amountNeedsReview: !a.value || !!a.needsReview,
-      amountAlternatives: a.alternatives || [],
-      amountRecovered: !!a.recovered,
-      amountRecoveredAlt: a.recoveredAlt != null ? a.recoveredAlt : null,
-      date:d.iso||null, dateConfidence:d.confidence||0,
-      dateNeedsReview: !d.iso || !!d.needsReview,
-      monthCandidates:d.monthCandidates||[], monthToken:d.monthToken||'',
-    };
-  }
 
   /* ======================================================================== *
    *  EXPORT
@@ -5812,7 +5975,7 @@ boot();
   window.setOcrBaseParams = setBaseParams;
 
   const API = {
-    VERSION, CFG, CLOUD,
+    VERSION, CFG,
     // A
     extractAmount, slipUsesTwoDecimals, parseMoneyMatch, MONEY_RE,
     // B
@@ -5821,10 +5984,8 @@ boot();
     preprocessForOCR, ocrSmart, amountFromPass2, setOcrBaseParams:setBaseParams,
     // D
     readSlipQR, parseEMV, shortHash,
-    // E
-    cloudOcr,
     // F
-    scanSlip, deepScan, normalizePipeline, rescueSpacedCents,
+    scanSlip, normalizePipeline, rescueSpacedCents,
   };
 
   G.SABUCHI_OCR = API;
@@ -5851,7 +6012,6 @@ boot();
 (function () {
   'use strict';
 
-  window.CLOUD_OCR = SABUCHI_OCR.CLOUD;
 const sourceFiles = new Map();   // pendingId -> File ต้นฉบับ (อยู่ในหน่วยความจำเฉพาะ session)
 
   /* ---------- กุญแจกันสลิปซ้ำ: QR ก่อน ถ้าไม่มีค่อยใช้ของเดิม ---------- */
@@ -6030,77 +6190,6 @@ window.processOneFile = async function (file) {
     sourceFiles.clear();
   };
 
-  /* ---------- ชั้น 5: ปุ่มส่ง cloud OCR (ต้องกดเอง + ยืนยันทุกครั้ง) ---------- */
-  const _origRenderPending = window.renderPending;
-  window.renderPending = function () {
-    _origRenderPending.apply(this, arguments);
-    if (!window.CLOUD_OCR || !CLOUD_OCR.enabled) return;
-    document.querySelectorAll('#pendingList .pending-card').forEach(card => {
-      const it = pendingItems.find(p => String(p.id) === card.dataset.pid);
-      if (!it || !(it.amountNeedsReview || it.dateNeedsReview)) return;
-      if (card.querySelector('.cloud-ocr')) return;
-      const actions = card.querySelector('.pending-actions');
-      if (!actions) return;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip cloud-ocr';
-      b.setAttribute('data-deep-scan', '1');
-      b.textContent = it.cloudDone ? '☁️ อ่านใหม่แบบละเอียดอีกครั้ง' : '☁️ อ่านใหม่แบบละเอียด (cloud)';
-      actions.parentNode.insertBefore(b, actions);
-    });
-  };
-
-  document.getElementById('pendingList').addEventListener('click', async (e) => {
-    const btn = e.target.closest('.cloud-ocr');
-    if (!btn) return;
-    const card = btn.closest('.pending-card');
-    const item = card && pendingItems.find(p => String(p.id) === card.dataset.pid);
-    if (!item) return;
-    if (!confirm('รูปสลิปนี้จะถูกส่งออกจากเครื่องไปยังเซิร์ฟเวอร์ OCR ของคุณ\n(' + CLOUD_OCR.endpoint + ')\n\nต้องการส่งไหม?')) return;
-
-    btn.disabled = true; btn.textContent = 'กำลังส่ง...';
-    let src = sourceFiles.get(item.id) || null;
-    if (!src && item.imageId) { try { src = await DB.getImage(item.imageId); } catch (_) {} }
-    if (!src) { toast('ไม่พบไฟล์รูปสำหรับส่ง'); renderPending(); return; }
-
-    const r = await cloudOcr(src);
-    if (!r || !r.text) { toast('cloud OCR ไม่สำเร็จ — ใช้ผลเดิมต่อไป'); renderPending(); return; }
-    applyOcrText(item, r.text, { engine: r.engine || 'cloud' });
-    item.cloudDone = true;
-    persistPending();
-    renderPending();
-    toast('อ่านด้วย cloud OCR แล้ว — ตรวจสอบก่อนบันทึก');
-  });
-
-  /* ---------- ตั้งค่า cloud endpoint ---------- */
-  function applyCloudSetting(url) {
-    const ok = !!url && /^(https:\/\/|\/)/.test(url);
-    CLOUD_OCR.enabled = ok;
-    if (ok) CLOUD_OCR.endpoint = url;
-    const inp = document.getElementById('cloudEndpointInput');
-    if (inp) inp.value = ok ? url : '';
-    const foot = document.querySelector('footer.hint');
-    if (foot) foot.textContent = ok
-      ? 'ข้อมูลถูกบันทึกไว้ในเครื่องของคุณ — รูปจะออกจากเครื่องเฉพาะเมื่อคุณกดส่ง cloud OCR เองและยืนยันแล้วเท่านั้น'
-      : 'ข้อมูลถูกบันทึกไว้ในเครื่องของคุณ (ส่วนตัว ไม่แชร์ให้ใครเห็น)';
-    return ok;
-  }
-  document.getElementById('saveCloudBtn').addEventListener('click', async () => {
-    const v = (document.getElementById('cloudEndpointInput').value || '').trim();
-    if (v && !/^(https:\/\/|\/)/.test(v)) { alert('URL ต้องขึ้นต้นด้วย https://'); return; }
-    applyCloudSetting(v);
-    try { await DB.kvSet('cloud_endpoint', v); } catch (_) {}
-    renderPending();
-    toast(v ? 'เปิดใช้ cloud OCR แล้ว' : 'ปิด cloud OCR แล้ว');
-  });
-  (async () => {
-    try {
-      await DB.open();
-      const v = await DB.kvGet('cloud_endpoint', '');
-      if (v) { applyCloudSetting(v); renderPending(); }
-    } catch (_) {}
-  })();
-
   console.log('[ocr-glue] active');
 })();
 </script>
@@ -6157,7 +6246,7 @@ window.processOneFile = async function (file) {
 
 <script>
 /* [v68] แสดงเวอร์ชันแอป + SW ในหน้าตั้งค่า เพื่อเช็คว่าแคชค้างหรือไม่ */
-const APP_VERSION = 'v70';
+const APP_VERSION = 'v78';
 function showVersions(){
   const el = document.getElementById('appVersion');
   if (!el) return;
@@ -6215,6 +6304,55 @@ if ('serviceWorker' in navigator) {
 } else {
   showVersions();
 }
+</script>
+<script>
+/* [v78] ตรวจสอบระบบ — อ่านอย่างเดียว ไม่แตะรายการ (ทดสอบเขียนที่คีย์ __selftest เท่านั้น) */
+(function(){
+  const swVersion = () => new Promise(res => {
+    const c = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if(!c) return res(null);
+    const ch = new MessageChannel(); setTimeout(() => res(null), 2000);
+    ch.port1.onmessage = e => res(e.data && e.data.version);
+    c.postMessage({ type:'GET_VERSION' }, [ch.port2]);
+  });
+  const CHECKS = [
+    ['บันทึกข้อมูลลงเครื่อง', async () => { const t = Date.now(); await DB.kvSet('__selftest', t);
+      return (await DB.kvGet('__selftest', 0)) === t ? [1,'ปกติ'] : [0,'เขียนแล้วอ่านกลับไม่ตรง ให้สำรองข้อมูลทันที']; }],
+    ['โหมดเก็บถาวร', async () => (await navigator.storage.persisted()) ? [1,'เปิดอยู่'] : [2,'ยังไม่เปิด ควรสำรองเป็นระยะ']],
+    ['พื้นที่เก็บข้อมูล', async () => { const e = await navigator.storage.estimate(), p = e.usage / e.quota * 100;
+      return [p < 80 ? 1 : 2, `ใช้ไป ${p.toFixed(1)}%`]; }],
+    ['สำรองข้อมูลล่าสุด', async () => { const t = Number(localStorage.getItem('lastBackupAt') || 0);
+      if(!t) return [2,'ยังไม่พบการสำรอง'];
+      const d = Math.floor((Date.now() - t) / 864e5); return [d <= 30 ? 1 : 2, d ? `${d} วันก่อน` : 'วันนี้']; }],
+    ['เวอร์ชันแอป', async () => { const v = await swVersion();
+      if(!v) return [2,`${APP_VERSION} · ระบบออฟไลน์ยังไม่ทำงาน ลองเปิดแอปใหม่`];
+      return v === APP_VERSION ? [1, APP_VERSION] : [2,`ไม่ตรงกัน (${APP_VERSION}/${v}) ปิดแอปแล้วเปิดใหม่`]; }],
+    ['เปิดแอปตอนไม่มีเน็ต', async () => (await (await caches.open(`sabuchi-${APP_VERSION}`)).keys()).length
+      ? [1,'พร้อม'] : [2,'ยังไม่พร้อม เปิดแอปตอนมีเน็ตอีกครั้ง']],
+    ['อ่านสลิป', async () => { if(typeof Tesseract === 'undefined') return [0,'โหลดตัวอ่านไม่ได้ ต่อเน็ตแล้วเปิดใหม่'];
+      const k = await (await caches.open('sabuchi-libs')).keys();
+      return k.some(r => /tha\.traineddata/.test(r.url)) ? [1,'พร้อม ใช้ออฟไลน์ได้'] : [2,'พร้อมเมื่อมีเน็ต ยังไม่พบไฟล์ภาษาไทยในเครื่อง']; }],
+    ['นำเข้า/ส่งออก Excel', async () => typeof XLSX !== 'undefined' ? [1,'พร้อม'] : [0,'ยังโหลดไม่ได้ ต่อเน็ตแล้วเปิดใหม่']],
+  ];
+  let report = '';
+  document.getElementById('sysBtn').addEventListener('click', async () => {
+    const list = document.getElementById('sysList');
+    list.textContent = 'กำลังตรวจ...';
+    document.getElementById('diagView').innerHTML = '';
+    document.getElementById('sysDlg').showModal();
+    const rows = [];
+    for(const [name, fn] of CHECKS){
+      let r; try{ r = await fn(); }catch(e){ r = [2,'ตรวจไม่ได้บนเบราว์เซอร์นี้']; }
+      rows.push([['✕','✓','!'][r[0]], name, r[1]]);
+    }
+    list.innerHTML = rows.map(([m,n,t]) => `<p style="margin:6px 0;font-size:13px"><b style="color:${m==='✓'?'var(--income)':'var(--expense)'}">${m}</b> <b>${n}</b><br>${escapeHtml(t)}</p>`).join('');
+    report = `Money Diary ${APP_VERSION}\n` + rows.map(r => r.join(' ')).join('\n');
+  });
+  document.getElementById('sysCopy').addEventListener('click', async () => {
+    try{ await navigator.clipboard.writeText(report); document.getElementById('sysCopy').textContent = 'คัดลอกแล้ว ✓'; }
+    catch(e){ alert(report); }
+  });
+})();
 </script>
 </body>
 </html>
