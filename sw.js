@@ -1,4 +1,4 @@
-/* Money Diary — service worker v78
+/* Money Diary — service worker v80
    สรุปของเดิม (v23–v49): ไม่ใช้ addAll, redirect เป็น absolute URL, รับ POST ที่ / /index.html /share-target,
    ลบเฉพาะแคชของแอปนี้, network-first รอไม่เกิน 4 วิ, เก็บ index.html ชุดเดียว,
    ไม่เก็บหน้าล็อกอิน Wi-Fi, แยก LIB_CACHE, เน็ตตอบ 404/500 → ใช้สำเนาในเครื่อง
@@ -17,7 +17,7 @@
    v69–v70: เปลี่ยนเลขเวอร์ชันให้ตรงกับ index.html (ตรรกะเหมือน v68)
    v71–v72: เปลี่ยนเลขเวอร์ชันให้ตรงกับ index.html (ตรรกะเหมือนเดิม) */
 
-const VERSION      = 'v78';
+const VERSION      = 'v80';
 const CACHE_NAME   = `sabuchi-${VERSION}`;
 const LIB_CACHE    = 'sabuchi-libs';
 const CACHE_PREFIX = 'sabuchi-';
